@@ -1,0 +1,3581 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Satu Prinsip untuk Semua — Simulasi Prinsip Aksi Terkecil</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #cbd5e1;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    /* Custom compact range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #2563eb;
+      height: 15px;
+      width: 15px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    /* Scrollbar rapi untuk panel kiri & kanan */
+    .pane-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .pane-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .pane-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    .pane-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .tab-active {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    .tab-inactive {
+      background-color: #f8fafc;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+    .tab-inactive:hover {
+      background-color: #e2e8f0;
+      color: #0f172a;
+    }
+    .subtab-active {
+      background-color: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+    .subtab-inactive {
+      background-color: #ffffff;
+      color: #334155;
+      border-color: #cbd5e1;
+    }
+    .subtab-inactive:hover {
+      background-color: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- ======================================================================= -->
+  <!-- BAGIAN 1 (ATAS): HEADER, MENU TAB MODUL & SUBMENU KONTEKSTUAL           -->
+  <!-- ======================================================================= -->
+  <header class="bg-white border-b border-slate-300 shrink-0 z-30">
+    <!-- Baris Judul Ringkas -->
+    <div class="px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-900 text-white">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-blue-600 text-white font-mono font-bold text-xs shadow-sm">
+          &delta;S = 0
+        </span>
+        <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
+          Satu Prinsip untuk Semua
+        </h1>
+        <span class="hidden md:inline-block text-xs text-slate-400 border-l border-slate-700 pl-2.5">
+          Laboratorium Interaktif Prinsip Aksi Terkecil &amp; Mekanika Kuantum
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnOpenGuide" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40 hover:bg-amber-500/30 transition">
+          <span>&#9888;</span>
+          <span>Catatan Anti-Miskonsepsi</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Baris Menu Utama (Tab Modul 1 - 5) -->
+    <div class="px-3 sm:px-4 py-1.5 bg-white border-b border-slate-200 overflow-x-auto pane-scroll">
+      <nav class="flex items-center gap-1.5 min-w-max" aria-label="Menu Utama Modul">
+        <button data-tab="fermat" class="tab-btn tab-active px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <span class="w-4 h-4 rounded-full bg-blue-500 text-white flex items-center justify-center text-[10px] font-bold">1</span>
+          Prinsip Waktu Terkecil Fermat
+        </button>
+        <button data-tab="brachistochrone" class="tab-btn tab-inactive px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-bold">2</span>
+          Kurva Brachistochrone &amp; Tautochrone
+        </button>
+        <button data-tab="hamilton" class="tab-btn tab-inactive px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-bold">3</span>
+          Prinsip Aksi Hamilton (&delta;S = 0)
+        </button>
+        <button data-tab="quantum" class="tab-btn tab-inactive px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-bold">4</span>
+          Kuantum: Atom Bohr &amp; Cermin QED
+        </button>
+        <button data-tab="unification" class="tab-btn tab-inactive px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+          <span class="w-4 h-4 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-bold">5</span>
+          Bagaimana Satu Prinsip Menurunkan Seluruh Hukum Fisika
+        </button>
+      </nav>
+    </div>
+
+    <!-- Baris Submenu Kontekstual Modul Aktif -->
+    <div class="px-3 sm:px-4 py-1.5 bg-slate-100 flex items-center gap-2 overflow-x-auto pane-scroll">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 shrink-0">Submenu:</span>
+      <div id="submenuContainer" class="flex items-center gap-1.5 min-w-max">
+        <!-- Diisi dinamis oleh JavaScript sesuai modul yang dipilih -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- AREA KERJA 3 KOLOM RAPAT: KIRI (KONTROL), TENGAH (SIMULASI), KANAN (TEORI) -->
+  <!-- ======================================================================= -->
+  <main class="flex-1 min-h-0 flex flex-col lg:flex-row gap-1.5 p-1.5 bg-slate-300">
+
+    <!-- ===================================================================== -->
+    <!-- BAGIAN 2 (KIRI): PANEL KONTROL ANIMASI & INSTRUMEN UKUR               -->
+    <!-- ===================================================================== -->
+    <aside class="w-full lg:w-[295px] xl:w-[325px] shrink-0 bg-white rounded-xl border border-slate-300 flex flex-col min-h-0 shadow-sm overflow-hidden">
+      <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+          Panel Kontrol Animasi
+        </span>
+        <span id="ctrlModuleTag" class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">MODUL 1</span>
+      </div>
+
+      <div class="flex-1 overflow-y-auto pane-scroll p-3 space-y-3">
+        <!-- KONTROL MODUL 1: FERMAT -->
+        <div id="ctrl-fermat" class="ctrl-group space-y-3">
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btnFermatPulse" class="px-2.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition shadow-sm">
+              &#9654; Kirim Pulsa
+            </button>
+            <button id="btnFermatSnap" class="px-2.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">
+              Minimum Snell
+            </button>
+          </div>
+
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-700">Titik Belok Uji (<span class="font-mono">x<sub>uji</sub></span>)</span>
+                <span id="valFermatX" class="font-mono font-bold text-amber-600">2.00 m</span>
+              </div>
+              <input id="sliderFermatX" type="range" min="0.2" max="3.8" step="0.01" value="2.0" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-700">Indeks Bias Atas (<span class="font-mono">n₁</span>)</span>
+                <span id="valFermatN1" class="font-mono font-bold text-blue-600">1.00</span>
+              </div>
+              <input id="sliderFermatN1" type="range" min="1.0" max="2.0" step="0.05" value="1.0" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-700">Indeks Bias Bawah (<span class="font-mono">n₂</span>)</span>
+                <span id="valFermatN2" class="font-mono font-bold text-blue-600">1.50</span>
+              </div>
+              <input id="sliderFermatN2" type="range" min="1.0" max="2.4" step="0.05" value="1.5" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Pembacaan Digital -->
+          <div class="space-y-2 text-xs">
+            <div class="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200">
+              <div class="font-bold text-amber-800 flex justify-between">
+                <span>Lintasan Uji (Anda)</span>
+                <span id="outFermatTUser" class="font-mono text-amber-700">0.00 ns</span>
+              </div>
+              <div class="mt-1 flex justify-between font-mono text-[11px] text-slate-600">
+                <span>n₁sin&theta;₁ = <strong id="outFermatS1User">0.00</strong></span>
+                <span>n₂sin&theta;₂ = <strong id="outFermatS2User">0.00</strong></span>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-emerald-50/80 border border-emerald-200">
+              <div class="font-bold text-emerald-800 flex justify-between">
+                <span>Lintasan Sejati (Snell)</span>
+                <span id="outFermatTOpt" class="font-mono text-emerald-700">0.00 ns</span>
+              </div>
+              <div class="mt-1 flex justify-between font-mono text-[11px] text-slate-600">
+                <span>n₁sin&theta;₁ = <strong id="outFermatS1Opt">0.00</strong></span>
+                <span>n₂sin&theta;₂ = <strong id="outFermatS2Opt">0.00</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KONTROL MODUL 2: BRACHISTOCHRONE & TAUTOCHRONE -->
+        <div id="ctrl-brachistochrone" class="ctrl-group hidden space-y-3">
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btnBrachPlay" class="px-2.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">
+              &#9654; Mulai / Ulangi
+            </button>
+            <button id="btnBrachPause" class="px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-200 text-slate-800 hover:bg-slate-300 transition">
+              Jeda / Lanjut
+            </button>
+          </div>
+
+          <div id="boxBrachSliderY" class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="flex justify-between text-xs font-medium mb-1">
+              <span class="text-slate-700">Beda Tinggi (<span class="font-mono">&Delta;y</span>)</span>
+              <span id="valBrachY" class="font-mono font-bold text-indigo-600">2.20 m</span>
+            </div>
+            <input id="sliderBrachY" type="range" min="1.2" max="3.2" step="0.1" value="2.2" class="w-full" />
+            <div class="text-[11px] text-slate-400 mt-1">Jarak horizontal tetap <span class="font-mono">&Delta;x = 4.00 m</span></div>
+          </div>
+
+          <!-- Hasil Pengukuran 3 Lintasan -->
+          <div id="boxBrachRaceMetrics" class="space-y-2 text-xs">
+            <div class="p-2.5 rounded-lg bg-emerald-50/80 border border-emerald-200">
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-emerald-800">1. Kurva Sikloid</span>
+                <span id="outTimeCycloid" class="font-mono font-bold text-emerald-700">0.000 s</span>
+              </div>
+              <div class="mt-1 flex justify-between font-mono text-[11px] text-slate-600">
+                <span>s = <span id="outLenCycloid">4.73 m</span></span>
+                <span>v<sub>B</sub> = <span id="outVelCycloid">6.57 m/s</span></span>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-blue-50/80 border border-blue-200">
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-blue-800">2. Busur Lingkaran</span>
+                <span id="outTimeCircle" class="font-mono font-bold text-blue-700">0.000 s</span>
+              </div>
+              <div class="mt-1 flex justify-between font-mono text-[11px] text-slate-600">
+                <span>s = <span id="outLenCircle">4.76 m</span></span>
+                <span>v<sub>B</sub> = <span id="outVelCircle">6.57 m/s</span></span>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-rose-50/80 border border-rose-200">
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-rose-800">3. Garis Lurus</span>
+                <span id="outTimeLine" class="font-mono font-bold text-rose-700">0.000 s</span>
+              </div>
+              <div class="mt-1 flex justify-between font-mono text-[11px] text-slate-600">
+                <span>s = <span id="outLenLine">4.57 m</span></span>
+                <span>v<sub>B</sub> = <span id="outVelLine">6.57 m/s</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Info Khusus Mode Tautochrone -->
+          <div id="boxBrachTautMetrics" class="hidden p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs space-y-1.5">
+            <div class="font-bold text-emerald-900">Pengukuran Sifat Tautochrone</div>
+            <div class="font-mono text-xs text-emerald-800">Waktu Tiba: <strong>T = &pi;&radic;(R/g) = 1.053 s</strong></div>
+            <p class="text-[11px] text-emerald-900/90 leading-relaxed">
+              Ketiga bola dilepas dari ketinggian berbeda (<span class="font-mono">&theta;₀ = 0.35, 1.05, 1.85 rad</span>) dan semuanya mencapai dasar kurva pada detik yang persis sama!
+            </p>
+          </div>
+        </div>
+
+        <!-- KONTROL MODUL 3: PRINSIP AKSI HAMILTON -->
+        <div id="ctrl-hamilton" class="ctrl-group hidden space-y-3">
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btnHamPlay" class="px-2.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition shadow-sm">
+              &#9654; Putar / Jeda
+            </button>
+            <button id="btnHamReset" class="px-2.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">
+              Reset (&eta; = 0)
+            </button>
+          </div>
+
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-700">Variasi Simetris (<span class="font-mono">a₁</span>)</span>
+                <span id="valHamA1" class="font-mono font-bold text-amber-600">+1.20 m</span>
+              </div>
+              <input id="sliderHamA1" type="range" min="-2.5" max="2.5" step="0.05" value="1.2" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span class="text-slate-700">Variasi Gelombang (<span class="font-mono">a₂</span>)</span>
+                <span id="valHamA2" class="font-mono font-bold text-amber-600">+0.00 m</span>
+              </div>
+              <input id="sliderHamA2" type="range" min="-1.5" max="1.5" step="0.05" value="0.0" class="w-full" />
+            </div>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200">
+              <div class="font-semibold text-amber-800">Aksi Lintasan Uji (<span class="font-mono">S<sub>uji</sub></span>)</div>
+              <div class="flex items-baseline justify-between mt-1">
+                <span id="outHamSUji" class="font-mono text-base font-extrabold text-amber-700">-28.46 J&middot;s</span>
+                <span id="outHamDeltaS" class="font-mono text-[11px] font-semibold text-amber-800">&Delta;S = +3.55 J&middot;s</span>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+              <div class="font-semibold text-emerald-800">Aksi Lintasan Sejati (<span class="font-mono">S<sub>0</sub></span>)</div>
+              <div class="flex items-baseline justify-between mt-1">
+                <span id="outHamSTrue" class="font-mono text-base font-extrabold text-emerald-700">-32.01 J&middot;s</span>
+                <span class="font-mono text-[11px] font-semibold text-emerald-800">&delta;S = 0 (Minimum)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KONTROL MODUL 4: KUANTUM (ATOM BOHR & CERMIN QED) -->
+        <div id="ctrl-quantum" class="ctrl-group hidden space-y-3">
+          <!-- Sub-kontrol 4A: Atom Bohr -->
+          <div id="ctrl-quantum-bohr" class="space-y-3">
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex justify-between text-xs font-medium">
+                <span class="text-slate-700">Bilangan Kuantum (<span class="font-mono">n = 2&pi;r/&lambda;</span>)</span>
+                <span id="valBohrN" class="font-mono font-bold text-purple-600">3.00</span>
+              </div>
+              <input id="sliderBohrN" type="range" min="1.0" max="5.0" step="0.05" value="3.0" class="w-full" />
+
+              <div class="grid grid-cols-5 gap-1 pt-1">
+                <button data-bohr-n="1" class="bohr-preset py-1 rounded text-[11px] font-mono font-semibold bg-slate-200 text-slate-700">n=1</button>
+                <button data-bohr-n="2" class="bohr-preset py-1 rounded text-[11px] font-mono font-semibold bg-slate-200 text-slate-700">n=2</button>
+                <button data-bohr-n="2.4" class="bohr-preset py-1 rounded text-[11px] font-mono font-semibold bg-rose-100 text-rose-700">2.4</button>
+                <button data-bohr-n="3" class="bohr-preset py-1 rounded text-[11px] font-mono font-semibold bg-purple-600 text-white">n=3</button>
+                <button data-bohr-n="4" class="bohr-preset py-1 rounded text-[11px] font-mono font-semibold bg-slate-200 text-slate-700">n=4</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="p-2.5 rounded-lg bg-purple-50 border border-purple-200">
+                <div class="text-purple-800 font-semibold text-[11px]">Aksi Orbital</div>
+                <div id="outBohrAction" class="font-mono text-sm font-extrabold text-purple-700 mt-0.5">3.00 h</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="text-slate-600 font-semibold text-[11px]">Energi (<span class="font-mono">E<sub>n</sub></span>)</div>
+                <div id="outBohrEnergy" class="font-mono text-sm font-extrabold text-slate-800 mt-0.5">-1.51 eV</div>
+              </div>
+            </div>
+
+            <div id="outBohrStatus" class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed">
+              <strong>Gelombang Berdiri Stabil (n = 3):</strong> Ujung gelombang bertemu sefase setelah satu putaran penuh (<span class="font-mono">2&pi;r = 3&lambda;</span>).
+            </div>
+          </div>
+
+          <!-- Sub-kontrol 4B: Cermin QED Feynman -->
+          <div id="ctrl-quantum-qed" class="hidden space-y-3">
+            <div class="grid grid-cols-1 gap-1.5">
+              <button id="btnQEDFullMirror" class="px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white transition text-left flex items-center justify-between">
+                <span>1. Cermin Permukaan Penuh</span>
+                <span class="text-[10px] font-mono opacity-80">Semua Segmen</span>
+              </button>
+              <button id="btnQEDGrating" class="px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 transition text-left flex items-center justify-between">
+                <span>2. Kisi Difraksi (Blokir Fase Lawan)</span>
+                <span class="text-[10px] font-mono opacity-80">Filter QED</span>
+              </button>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex justify-between text-xs font-medium">
+                <span class="text-slate-700">Sudut Detektor (<span class="font-mono">&theta;<sub>det</sub></span>)</span>
+                <span id="valQEDAngle" class="font-mono font-bold text-blue-600">45&deg;</span>
+              </div>
+              <input id="sliderQEDAngle" type="range" min="15" max="75" step="1" value="45" class="w-full" />
+              <div class="flex gap-1.5 pt-1">
+                <button id="btnQEDSnap22" class="flex-1 py-1 rounded text-[11px] font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition">Sudut 22&deg;</button>
+                <button id="btnQEDSnap45" class="flex-1 py-1 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">Klasik 45&deg;</button>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+              <div class="flex justify-between items-center">
+                <span class="font-semibold text-slate-700">Intensitas Terdeteksi:</span>
+                <span id="outQEDIntensity" class="font-mono font-extrabold text-emerald-600">100%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div id="barQEDIntensity" class="h-full bg-emerald-500 transition-all duration-150" style="width: 100%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KONTROL MODUL 5: PENYATUAN SELURUH HUKUM FISIKA -->
+        <div id="ctrl-unification" class="ctrl-group hidden space-y-3">
+          <div class="grid grid-cols-1 gap-1.5">
+            <button id="btnUniPause" class="w-full px-2.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition shadow-sm flex items-center justify-center gap-1.5">
+              <span>&#10074;&#10074;</span>
+              <span>Jeda Animasi</span>
+            </button>
+          </div>
+
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex justify-between text-xs font-medium">
+              <span id="uniParamLabel" class="text-slate-700">Amplitudo Osilasi:</span>
+              <span id="valUniParam" class="font-mono font-bold text-blue-600">1.00</span>
+            </div>
+            <input id="sliderUniParam" type="range" min="0.2" max="1.6" step="0.05" value="1.0" class="w-full" />
+          </div>
+
+          <div id="boxUniReset3D" class="hidden">
+            <button id="btnUniResetCamera" class="w-full px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-700 transition">
+              Reset Sudut Kamera 3D
+            </button>
+          </div>
+
+          <div class="p-2.5 rounded-lg bg-blue-50/80 border border-blue-200 space-y-1.5 text-xs">
+            <div class="text-[11px] font-bold uppercase text-blue-800">Input Lagrangian / Aksi:</div>
+            <div id="ctrlUniInputFormula" class="font-mono text-xs font-bold text-slate-900 bg-white p-2 rounded border border-blue-200">
+              L = &frac12;mx&#775;&sup2; &minus; &frac12;kx&sup2;
+            </div>
+            <div class="text-[11px] font-bold uppercase text-emerald-800 pt-1">Hukum yang Dihasilkan (&delta;S=0):</div>
+            <div id="ctrlUniOutputFormula" class="font-mono text-xs font-bold text-emerald-900 bg-emerald-50 p-2 rounded border border-emerald-200">
+              m x&#776; = &minus;kx &nbsp;&hArr;&nbsp; F = ma
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- BAGIAN 3 (TENGAH): AREA SIMULASI & ANIMASI 2D / 3D                    -->
+    <!-- ===================================================================== -->
+    <section class="flex-1 min-w-0 bg-white rounded-xl border border-slate-300 flex flex-col min-h-[380px] lg:min-h-0 shadow-sm overflow-hidden">
+      <!-- Bar Judul & Petunjuk Interaksi Kanvas -->
+      <div class="px-3 py-2 bg-slate-900 text-white border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <span id="centerModeBadge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+            2D INTERAKTIF
+          </span>
+          <h2 id="centerTitle" class="text-xs sm:text-sm font-bold text-slate-100 truncate">
+            Pembiasan Cahaya &amp; Hukum Snellius (Prinsip Fermat)
+          </h2>
+        </div>
+        <span id="centerHint" class="text-[11px] text-slate-400">
+          Seret titik oranye di garis batas medium
+        </span>
+      </div>
+
+      <!-- Kontainer Kanvas Utama (Mengisi 100% Ruang Tengah) -->
+      <div class="flex-1 min-h-0 flex flex-col bg-slate-950 relative">
+        <!-- VIEW MODUL 1: FERMAT (Atas: Lintasan Cahaya, Bawah: Grafik t(x)) -->
+        <div id="view-fermat" class="sim-view flex-1 min-h-0 flex flex-col">
+          <div class="flex-[64] min-h-0 relative border-b border-slate-800">
+            <canvas id="canvasFermat"></canvas>
+          </div>
+          <div class="flex-[36] min-h-0 relative bg-slate-50">
+            <canvas id="canvasFermatGraph"></canvas>
+          </div>
+        </div>
+
+        <!-- VIEW MODUL 2: BRACHISTOCHRONE & TAUTOCHRONE -->
+        <div id="view-brachistochrone" class="sim-view hidden flex-1 min-h-0 relative">
+          <canvas id="canvasBrach"></canvas>
+        </div>
+
+        <!-- VIEW MODUL 3: HAMILTON (Atas: Bola & y(t), Bawah: Energi L(t) & Kurva Aksi S(a1)) -->
+        <div id="view-hamilton" class="sim-view hidden flex-1 min-h-0 flex flex-col">
+          <div class="flex-[58] min-h-0 relative border-b border-slate-800">
+            <canvas id="canvasHamilton"></canvas>
+          </div>
+          <div class="flex-[42] min-h-0 flex flex-col sm:flex-row bg-slate-50">
+            <div class="flex-1 min-h-0 relative border-b sm:border-b-0 sm:border-r border-slate-200">
+              <canvas id="canvasHamEnergy"></canvas>
+            </div>
+            <div class="flex-1 min-h-0 relative">
+              <canvas id="canvasHamActionGraph"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW MODUL 4: KUANTUM (4A: Atom Bohr, 4B: Cermin QED + Fasor) -->
+        <div id="view-quantum" class="sim-view hidden flex-1 min-h-0 flex flex-col">
+          <!-- 4A -->
+          <div id="view-quantum-bohr" class="flex-1 min-h-0 relative">
+            <canvas id="canvasBohr"></canvas>
+          </div>
+          <!-- 4B -->
+          <div id="view-quantum-qed" class="hidden flex-1 min-h-0 flex flex-col">
+            <div class="flex-[64] min-h-0 relative border-b border-slate-800">
+              <canvas id="canvasMirrorQED"></canvas>
+            </div>
+            <div class="flex-[36] min-h-0 relative bg-slate-900">
+              <canvas id="canvasMirrorPhasor"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW MODUL 5: PENYATUAN HUKUM FISIKA (2D & 3D INTERAKTIF) -->
+        <div id="view-unification" class="sim-view hidden flex-1 min-h-0 relative">
+          <canvas id="canvasUnificationAnim"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- BAGIAN 4 (KANAN): PENJELASAN KONSEP & TAMPILAN TERKAIT (MODE SCROLL)  -->
+    <!-- ===================================================================== -->
+    <aside class="w-full lg:w-[325px] xl:w-[375px] shrink-0 bg-white rounded-xl border border-slate-300 flex flex-col min-h-0 shadow-sm overflow-hidden">
+      <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+          Penjelasan Konsep &amp; Analisis
+        </span>
+        <span class="text-[10px] text-slate-400 font-medium">Mode Scroll &#8597;</span>
+      </div>
+
+      <div id="rightExplanationScroll" class="flex-1 overflow-y-auto pane-scroll p-3.5 space-y-3.5 text-xs text-slate-700 leading-relaxed">
+        <!-- Diisi dinamis oleh JavaScript agar selalu sinkron dengan Modul & Submenu aktif -->
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- CATATAN KAKI (FOOTER RAMPING & TIDAK MENCOLOK)                          -->
+  <!-- ======================================================================= -->
+  <footer class="bg-slate-100 border-t border-slate-300 py-1.5 px-4 text-center shrink-0">
+    <p class="text-[11px] sm:text-xs text-slate-400 font-normal tracking-wide">
+      Simulasi Prinsip Aksi terkecil - Eko Sujarwanto - Pendidikan Fisika Universitas Siliwangi
+    </p>
+  </footer>
+
+  <!-- MODAL CATATAN ANTI-MISKONSEPSI LENGKAP -->
+  <div id="modalGuide" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Panduan Pedagogis Fisika</span>
+          <h2 class="text-lg font-extrabold text-slate-900 mt-0.5">5 Hal Penting Agar Tidak Terjadi Miskonsepsi</h2>
+        </div>
+        <button id="btnCloseGuide" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-slate-900">1. Partikel Tidak "Berpikir" atau "Mengintip Masa Depan"</div>
+          <p class="mt-1">
+            Syarat variasi global <span class="font-mono">&delta;S = 0</span> secara matematis ekuivalen 100% dengan persamaan diferensial lokal (<span class="font-mono">F = ma</span>) di setiap titik sesaat. Dalam mekanika kuantum, fungsi gelombang menjajaki ruang lintasan dan interferensi konstruktif bertahan di sekitar lintasan aksi stasioner.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-slate-900">2. Lebih Tepat Disebut "Prinsip Aksi Stasioner"</div>
+          <p class="mt-1">
+            Sama seperti <span class="font-mono">f'(x) = 0</span> dalam kalkulus, syarat <span class="font-mono">&delta;S = 0</span> menuntut nilai aksi yang <strong>stasioner</strong> terhadap perubahan lintasan orde pertama (sering berupa minimum, namun pada sistem kompleks dapat berupa titik pelana).
+          </p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-slate-900">3. Bedakan Syarat Batas Brachistochrone vs Prinsip Hamilton</div>
+          <p class="mt-1">
+            Pada <strong>Brachistochrone</strong> (Modul 2), energi mekanik total dijaga sama (<span class="font-mono">E = konstan</span>) sedangkan <strong>waktu tempuh (<span class="font-mono">&Delta;t</span>)</strong> diminimalkan. Sebaliknya, pada <strong>Prinsip Hamilton</strong> (Modul 3), seluruh lintasan uji wajib memiliki <strong>waktu tempuh (<span class="font-mono">&Delta;t</span>) yang sama</strong>, dan yang stasioner adalah besaran <strong>Aksi (<span class="font-mono">S = &int;(T &minus; V)dt</span>)</strong> dalam satuan <span class="font-mono">J&middot;s</span>.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-slate-900">4. Satuan Aksi Identik dengan Konstanta Planck (<span class="font-mono">h</span>)</div>
+          <p class="mt-1">
+            Aksi memiliki satuan <span class="font-mono">Joule&middot;detik (J&middot;s)</span>—sama persis dengan konstanta Planck <span class="font-mono">h</span> dan momentum sudut—yang menjadi jembatan antara mekanika klasik dan kuantisasi atom Bohr serta integral lintasan Feynman.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-slate-900">5. Syarat Iluminasi Koheren pada Kisi Difraksi QED</div>
+          <p class="mt-1">
+            Pada eksperimen cermin kisi difraksi (Modul 4B), gelombang cahaya harus benar-benar menyinari alur-alur kisi secara koheren agar amplitudo dari tiap segmen dapat berinterferensi di detektor.
+          </p>
+        </div>
+      </div>
+
+      <div class="pt-1 flex justify-end">
+        <button id="btnCloseGuideBottom" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">
+          Tutup Panduan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIKA SIMULASI & ANIMASI FISIKA -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // UTILITAS KANVAS HIDPI RESPONSIF
+      // =========================================================================
+      function setupCanvas(canvas) {
+        if (!canvas || !canvas.parentElement) return null;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return null;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = rect.width;
+        const h = rect.height;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      // =========================================================================
+      // DATA PENJELASAN PANEL KANAN (MODE SCROLL) UNTUK SETIAP MODUL & SUBMENU
+      // =========================================================================
+      const explanationDocs = {
+        fermat: `
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-blue-700">1657 • Pierre de Fermat</div>
+            <h3 class="text-sm font-bold text-slate-900">Prinsip Waktu Terkecil (Optik)</h3>
+            <p class="text-slate-700">
+              Cahaya melambat saat memasuki medium dengan indeks bias lebih besar (<span class="font-mono font-semibold">v = c / n</span>). Alih-alih menempuh jarak terpendek (garis lurus), cahaya memilih lintasan yang meminimalkan <strong>waktu tempuh total (<span class="font-mono">t</span>)</strong>.
+            </p>
+          </div>
+
+          <div class="space-y-1.5">
+            <h4 class="font-bold text-slate-900">Panduan Tampilan Tengah</h4>
+            <ul class="space-y-1.5 text-slate-600 list-disc pl-4">
+              <li><strong class="text-emerald-700">Garis Hijau:</strong> Lintasan sejati dengan waktu minimum yang memenuhi Hukum Snellius.</li>
+              <li><strong class="text-amber-600">Garis Oranye Putus-putus:</strong> Lintasan uji yang dapat Anda geser titik beloknya.</li>
+              <li><strong>Grafik Bawah <span class="font-mono">t(x)</span>:</strong> Kurva waktu tempuh terhadap posisi belok <span class="font-mono">x</span>. Titik terendah kurva (<span class="font-mono">dt/dx = 0</span>) tepat berimpit dengan lintasan hijau.</li>
+            </ul>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <h4 class="font-bold text-slate-900">Penurunan Hukum Snellius</h4>
+            <div class="font-mono text-[11px] bg-white p-2 rounded border border-slate-200 text-slate-800">
+              t(x) = [n₁&radic;((x&minus;x<sub>A</sub>)&sup2; + h₁&sup2;) + n₂&radic;((x<sub>B</sub>&minus;x)&sup2; + h₂&sup2;)] / c<br/>
+              dt/dx = 0 &nbsp;&rArr;&nbsp; n₁ sin(&theta;₁) = n₂ sin(&theta;₂)
+            </div>
+            <p class="text-slate-600">
+              Dengan menghabiskan jarak lebih panjang di medium cepat (<span class="font-mono">n₁</span>) dan memperpendek lintasan di medium lambat (<span class="font-mono">n₂</span>), waktu tempuh total menjadi paling singkat.
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1 text-amber-950">
+            <div class="font-bold">Pencegahan Miskonsepsi</div>
+            <p>
+              Foton tidak "berpikir" atau menghitung waktu terlebih dahulu. Secara gelombang, bagian muka gelombang yang lebih dulu menyentuh medium rapat melambat lebih awal sehingga arah rambat gelombang membelok secara lokal.
+            </p>
+          </div>
+        `,
+        brachistochrone_race: `
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">1696 • Johann Bernoulli &amp; Isaac Newton</div>
+            <h3 class="text-sm font-bold text-slate-900">Tantangan Lintasan Tercepat (Brachistochrone)</h3>
+            <p class="text-slate-700">
+              Benda meluncur tanpa gesekan dari A ke B di bawah gravitasi. Lintasan tercepat bukanlah garis lurus (jarak terpendek) maupun busur lingkaran (dugaan Galileo), melainkan <strong>Kurva Sikloid</strong>.
+            </p>
+          </div>
+
+          <div class="space-y-1.5">
+            <h4 class="font-bold text-slate-900">Mengapa Sikloid Menang?</h4>
+            <p class="text-slate-600">
+              Waktu tempuh adalah <span class="font-mono">t = &int; ds / v</span>. Dengan menukik curam di awal, benda segera mengubah energi potensial menjadi energi kinetik (<span class="font-mono">v = &radic;(2gy)</span>) sehingga melaju jauh lebih cepat di sepanjang lintasan.
+            </p>
+            <div class="font-mono text-[11px] bg-slate-50 p-2 rounded border border-slate-200 text-slate-800">
+              x(&theta;) = R(&theta; &minus; sin &theta;)<br/>
+              y(&theta;) = R(1 &minus; cos &theta;)
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <h4 class="font-bold text-slate-900">Analogi Optik-Mekanika Bernoulli</h4>
+            <p class="text-slate-600">
+              Bernoulli memodelkan benda jatuh seperti cahaya yang menembus lapisan medium dengan laju <span class="font-mono">v &prop; &radic;y</span>. Penerapan Hukum Snellius (<span class="font-mono">sin &theta; / &radic;y = konstan</span>) langsung menghasilkan persamaan kurva sikloid!
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1 text-amber-950">
+            <div class="font-bold">Perhatikan Kelajuan Akhir (<span class="font-mono">v<sub>B</sub></span>)</div>
+            <p>
+              Ketiga bola tiba di titik B dengan kelajuan akhir yang <strong>persis sama</strong> karena kekekalan energi mekanik (<span class="font-mono">E = konstan</span>), namun sikloid mencapai kelajuan tinggi lebih awal.
+            </p>
+          </div>
+        `,
+        brachistochrone_taut: `
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Sifat Istimewa Kurva Sikloid</div>
+            <h3 class="text-sm font-bold text-slate-900">Kurva Tautochrone ("Waktu Sama")</h3>
+            <p class="text-slate-700">
+              Selain menjadi lintasan tercepat (<em>brachistochrone</em>), kurva sikloid terbalik juga bersifat <strong>tautochrone</strong>: benda yang dilepas dari titik mana pun di kurva akan tiba di titik terbawah pada <strong>waktu yang persis sama</strong>!
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <h4 class="font-bold text-slate-900">Bukti Matematis Osilasi Harmonik</h4>
+            <p class="text-slate-600">
+              Jika <span class="font-mono">s</span> adalah panjang busur diukur dari titik dasar sikloid, gaya tangensial gravitasi memenuhi:
+            </p>
+            <div class="font-mono text-[11px] bg-white p-2 rounded border border-slate-200 text-slate-800">
+              m (d&sup2;s/dt&sup2;) = &minus;(mg / 4R) s<br/>
+              T<sub>tiba</sub> = &pi;&radic;(R / g) &nbsp;(bebas posisi awal!)
+            </div>
+            <p class="text-slate-600">
+              Bola yang dilepas lebih tinggi menempuh jarak lebih jauh, tetapi mengalami percepatan awal yang lebih besar sehingga ketiga bola berpapasan tepat di titik dasar.
+            </p>
+          </div>
+        `,
+        hamilton: `
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">1744–1834 • Maupertuis, Euler, Lagrange &amp; Hamilton</div>
+            <h3 class="text-sm font-bold text-slate-900">Prinsip Aksi Stasioner Hamilton</h3>
+            <p class="text-slate-700">
+              Untuk sistem mekanik dengan titik awal (<span class="font-mono">t₁</span>), titik akhir (<span class="font-mono">t₂</span>), dan durasi waktu yang dikunci sama, alam memilih lintasan yang membuat nilai <strong>Aksi (<span class="font-mono">S</span>)</strong> stasioner (<span class="font-mono">&delta;S = 0</span>).
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <h4 class="font-bold text-slate-900">Lagrangian (<span class="font-mono">L = T &minus; V</span>) &amp; Aksi (<span class="font-mono">S</span>)</h4>
+            <div class="font-mono text-[11px] bg-white p-2 rounded border border-slate-200 text-slate-800">
+              S = &int;<sub>t₁</sub><sup>t₂</sup> (T &minus; V) dt<br/>
+              &delta;S = 0 &nbsp;&hArr;&nbsp; d/dt(&part;L/&part;y&#775;) &minus; &part;L/&part;y = 0 &nbsp;&rArr;&nbsp; F = ma
+            </div>
+            <p class="text-slate-600">
+              Pada grafik bawah-kiri, luas daerah terarsir di bawah kurva oranye <span class="font-mono">L(t)</span> adalah nilai integral Aksi <span class="font-mono">S</span>. Grafik bawah-kanan memperlihatkan kurva parabola <span class="font-mono">S(a₁)</span> yang mencapai minimum tepat di lintasan hukum Newton (<span class="font-mono">a₁ = 0</span>).
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1 text-amber-950">
+            <div class="font-bold">Mengapa <span class="font-mono">T &minus; V</span> Bukan <span class="font-mono">T + V</span>?</div>
+            <p>
+              Jika bola dipaksa naik terlalu tinggi (<span class="font-mono">a₁ &gt; 0</span>) dalam 2 detik yang sama, kelajuan harus melonjak sehingga <span class="font-mono">T = &frac12;mv&sup2;</span> meningkat drastis. Jika terlalu rendah (<span class="font-mono">a₁ &lt; 0</span>), suku <span class="font-mono">&minus;V</span> membesar. Titik imbangnya tepat menghasilkan percepatan gravitasi <span class="font-mono">&minus;g</span>.
+            </p>
+          </div>
+        `,
+        quantum_bohr: `
+          <div class="p-3 rounded-xl bg-purple-50 border border-purple-200 space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-purple-700">1913–1924 • Niels Bohr &amp; Louis de Broglie</div>
+            <h3 class="text-sm font-bold text-slate-900">Kuantisasi Aksi dalam Atom</h3>
+            <p class="text-slate-700">
+              Satuan besaran Aksi (<span class="font-mono">J&middot;s</span>) identik dengan <strong>Konstanta Planck (<span class="font-mono">h</span>)</strong>. Bohr mempostulatkan bahwa aksi elektron pada orbit tertutup hanya boleh bernilai kelipatan bulat dari <span class="font-mono">h</span>: <span class="font-mono">&oint; p dq = n&middot;h</span>.
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <h4 class="font-bold text-slate-900">Penjelasan Gelombang Materi De Broglie</h4>
+            <p class="text-slate-600">
+              Elektron bersifat sebagai gelombang dengan panjang gelombang <span class="font-mono">&lambda; = h / p</span>. Agar orbit melingkar stabil:
+            </p>
+            <div class="font-mono text-[11px] bg-white p-2 rounded border border-slate-200 text-slate-800">
+              2&pi;r = n&lambda; = n(h / p) &nbsp;&rArr;&nbsp; L<sub>sudut</sub> = rp = n&hbar;
+            </div>
+            <p class="text-slate-600">
+              Coba geser <span class="font-mono">n</span> ke angka pecahan (misal <span class="font-mono">2.40</span>): gelombang tidak bertemu sefase setelah satu putaran dan saling menghapus secara destruktif!
+            </p>
+          </div>
+        `,
+        quantum_qed: `
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-blue-700">1948 • Elektrodinamika Kuantum (QED) Feynman</div>
+            <h3 class="text-sm font-bold text-slate-900">Cermin QED &amp; Kisi Difraksi</h3>
+            <p class="text-slate-700">
+              Menurut Richard Feynman, cahaya menjajaki <strong>seluruh segmen cermin</strong>, dengan tiap jalur membawa panah fase berputar <span class="font-mono">&phi; = S / &hbar;</span>.
+            </p>
+          </div>
+
+          <div class="space-y-1.5">
+            <h4 class="font-bold text-slate-900">Cara Membaca Simulasi Tengah</h4>
+            <ul class="space-y-1.5 text-slate-600 list-disc pl-4">
+              <li><strong>Jam Kuantum di Bawah Cermin:</strong> Menunjukkan arah panah fase untuk tiap segmen pemantul.</li>
+              <li><strong>Kanvas Bawah (Penjumlahan Fasor):</strong> Menjumlahkan semua panah ujung-ke-pangkal. Panjang garis biru resultan menentukan intensitas cahaya (<span class="font-mono">I &prop; |&Sigma; panah|&sup2;</span>).</li>
+              <li><strong>Eksperimen Kisi Difraksi:</strong> Pada sudut tidak simetris (misal <span class="font-mono">22&deg;</span>), cermin penuh menghasilkan spiral tertutup (gelap). Jika zona yang panahnya berlawanan diblokir (Mode 2), panah tersisa searah dan memantulkan cahaya terang!</li>
+            </ul>
+          </div>
+
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1 text-amber-950">
+            <div class="font-bold">Catatan Anti-Miskonsepsi</div>
+            <p>
+              Pada eksperimen kisi difraksi nyata, muka gelombang cahaya harus menyinari alur-alur kisi secara koheren agar amplitudo dari tiap celah dapat berinterferensi.
+            </p>
+          </div>
+        `,
+        unification_classical: `
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-blue-700">Pilar 1 • Mekanika Klasik</div>
+            <h3 class="text-sm font-bold text-slate-900">Dari Lagrangian ke Hukum Newton</h3>
+            <p class="text-slate-700">
+              Dengan memasukkan energi kinetik <span class="font-mono">T</span> dan energi potensial <span class="font-mono">V</span> ke dalam <span class="font-mono">L = T &minus; V</span>, syarat aksi stasioner <span class="font-mono">&delta;S = 0</span> menurunkan seluruh dinamika partikel dan benda tegar.
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="font-bold text-slate-900">Langkah Penurunan</div>
+            <div class="font-mono text-[11px] bg-white p-2 rounded border border-slate-200 text-slate-800 leading-relaxed">
+              1. L = T &minus; V = &frac12;mx&#775;&sup2; &minus; &frac12;kx&sup2; &nbsp;dan&nbsp; S = &int;<sub>t₁</sub><sup>t₂</sup> L dt<br/>
+              2. &delta;S = 0 &nbsp;&rArr;&nbsp; d/dt(&part;L/&part;x&#775;) &minus; &part;L/&part;x = 0<br/>
+              3. m x&#776; = &minus;kx &nbsp;&hArr;&nbsp; F = ma
+            </div>
+
+            <div class="pt-1 border-t border-slate-200/80 space-y-1.5">
+              <div class="font-bold text-blue-900">Alur Penurunan dari Prinsip Aksi Stasioner</div>
+              <ol class="list-decimal pl-4 space-y-1.5 text-slate-600">
+                <li>
+                  <strong class="text-slate-800">Menyusun Lagrangian Sistem (<span class="font-mono">L = T &minus; V</span>):</strong> Untuk sistem massa-pegas 1D, energi kinetiknya <span class="font-mono">T = &frac12;mx&#775;&sup2;</span> dan energi potensial elastisnya <span class="font-mono">V = &frac12;kx&sup2;</span>, sehingga aksi total selama selang waktu <span class="font-mono">[t₁, t₂]</span> adalah <span class="font-mono">S = &int; L dt</span>.
+                </li>
+                <li>
+                  <strong class="text-slate-800">Menerapkan Syarat Aksi Stasioner (<span class="font-mono">&delta;S = 0</span>):</strong> Lintasan <span class="font-mono">x(t)</span> digeser sedikit sebesar <span class="font-mono">&delta;x(t)</span> dengan ujung tetap (<span class="font-mono">&delta;x(t₁) = &delta;x(t₂) = 0</span>). Menggunakan integrasi parsial, perubahan aksi orde pertama bernilai nol hanya jika persamaan diferensial <strong>Euler-Lagrange</strong> terpenuhi.
+                </li>
+                <li>
+                  <strong class="text-slate-800">Melahirkan Hukum II Newton (<span class="font-mono">F = ma</span>):</strong> Menghitung turunan parsial <span class="font-mono">&part;L/&part;x&#775; = mx&#775;</span> dan <span class="font-mono">&part;L/&part;x = &minus;kx</span> menghasilkan persamaan gerak osilator harmonik <span class="font-mono">mx&#776; = &minus;kx</span>—memperlihatkan bahwa gaya pemulih Newton muncul alami dari prinsip optimasi energi skalar.
+                </li>
+              </ol>
+            </div>
+          </div>
+        `,
+        unification_em: `
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Pilar 2 • Elektromagnetisme</div>
+            <h3 class="text-sm font-bold text-slate-900">Aksi Medan &amp; Persamaan Maxwell</h3>
+            <p class="text-slate-700">
+              Prinsip aksi juga berlaku untuk medan kontinu. Dengan menuliskan kerapatan Lagrangian medan elektromagnetik dalam ruang-waktu 4 dimensi, variasi aksi menghasilkan seluruh persamaan listrik dan magnet.
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="font-bold text-slate-900">Langkah Penurunan</div>
+            <div class="font-mono text-[11px] bg-white p-2 rounded border border-slate-200 text-slate-800 leading-relaxed">
+              1. &#8466; = &minus;(1/4&mu;₀)F<sub>&mu;&nu;</sub>F<sup>&mu;&nu;</sup> &minus; J<sup>&mu;</sup>A<sub>&mu;</sub> &nbsp;dan&nbsp; S = &int; &#8466; d<sup>4</sup>x<br/>
+              2. &delta;S = 0 &nbsp;&rArr;&nbsp; &part;<sub>&mu;</sub>(&part;&#8466; / &part;(&part;<sub>&mu;</sub>A<sub>&nu;</sub>)) &minus; &part;&#8466; / &part;A<sub>&nu;</sub> = 0<br/>
+              3. &part;<sub>&mu;</sub>F<sup>&mu;&nu;</sup> = &mu;₀J<sup>&nu;</sup> &nbsp;(dan &part;<sub>[&lambda;</sub>F<sub>&mu;&nu;]</sub> = 0)
+            </div>
+
+            <div class="pt-1 border-t border-slate-200/80 space-y-1.5">
+              <div class="font-bold text-amber-900">Alur Penurunan dari Prinsip Aksi Stasioner</div>
+              <ol class="list-decimal pl-4 space-y-1.5 text-slate-600">
+                <li>
+                  <strong class="text-slate-800">Merumuskan Kerapatan Lagrangian Medan (<span class="font-mono">&#8466;</span>):</strong> Suku pertama (<span class="font-mono">&minus;(1/4&mu;₀)F<sub>&mu;&nu;</sub>F<sup>&mu;&nu;</sup></span>) menyatakan energi medan elektromagnetik bebas (setara <span class="font-mono">&frac12;(&epsilon;₀E&sup2; &minus; B&sup2;/&mu;₀)</span>), sedangkan suku kedua (<span class="font-mono">&minus;J<sup>&mu;</sup>A<sub>&mu;</sub></span>) menyatakan interaksi medan dengan rapat muatan-arus <span class="font-mono">J<sup>&mu;</sup></span> dalam ruang-waktu 4 dimensi (<span class="font-mono">d<sup>4</sup>x</span>).
+                </li>
+                <li>
+                  <strong class="text-slate-800">Variasi Aksi terhadap Potensial Empat (<span class="font-mono">A<sub>&nu;</sub></span>):</strong> Potensial elektromagnetik divariasikan (<span class="font-mono">A<sub>&nu;</sub> &rarr; A<sub>&nu;</sub> + &delta;A<sub>&nu;</sub></span>) dengan syarat <span class="font-mono">&delta;S = 0</span>, menghasilkan persamaan Euler-Lagrange untuk medan kontinu.
+                </li>
+                <li>
+                  <strong class="text-slate-800">Melahirkan Keempat Persamaan Maxwell:</strong> Evaluasi turunan menghasilkan <span class="font-mono">&part;<sub>&mu;</sub>F<sup>&mu;&nu;</sup> = &mu;₀J<sup>&nu;</sup></span> yang memuat <strong>Hukum Gauss Listrik</strong> dan <strong>Hukum Ampere-Maxwell</strong>, sedangkan definisi <span class="font-mono">F<sub>&mu;&nu;</sub> = &part;<sub>&mu;</sub>A<sub>&nu;</sub> &minus; &part;<sub>&nu;</sub>A<sub>&mu;</sub></span> otomatis menjamin <strong>Hukum Gauss Magnet</strong> serta <strong>Hukum Faraday</strong>—memprediksi gelombang transversal <span class="font-mono">E &perp; B</span> pada animasi 3D di tengah.
+                </li>
+              </ol>
+            </div>
+          </div>
+        `,
+        unification_gr: `
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Pilar 3 • Relativitas Umum (1915)</div>
+            <h3 class="text-sm font-bold text-slate-900">Aksi Einstein-Hilbert &amp; Geodesik</h3>
+            <p class="text-slate-700">
+              David Hilbert dan Albert Einstein menunjukkan bahwa persamaan medan gravitasi relativitas umum lahir dari memvariasikan kelengkungan ruang-waktu (skalar Ricci <span class="font-mono">R</span>) terhadap metrik <span class="font-mono">g<sub>&mu;&nu;</sub></span>.
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="font-bold text-slate-900">Langkah Penurunan</div>
+            <div class="font-mono text-[11px] bg-white p-2 rounded border border-slate-200 text-slate-800 leading-relaxed">
+              1. S = (c<sup>4</sup>/16&pi;G) &int; R&radic;(&minus;g) d<sup>4</sup>x + S<sub>materi</sub><br/>
+              2. &delta;S = 0 &nbsp;&rArr;&nbsp; &delta;S<sub>grav</sub>/&delta;g<sup>&mu;&nu;</sup> + &delta;S<sub>materi</sub>/&delta;g<sup>&mu;&nu;</sup> = 0<br/>
+              3. R<sub>&mu;&nu;</sub> &minus; &frac12;Rg<sub>&mu;&nu;</sub> = (8&pi;G/c<sup>4</sup>)T<sub>&mu;&nu;</sub>
+            </div>
+
+            <div class="pt-1 border-t border-slate-200/80 space-y-1.5">
+              <div class="font-bold text-emerald-900">Alur Penurunan dari Prinsip Aksi Stasioner</div>
+              <ol class="list-decimal pl-4 space-y-1.5 text-slate-600">
+                <li>
+                  <strong class="text-slate-800">Menyusun Aksi Einstein-Hilbert:</strong> Variabel dinamis utama di sini adalah geometri ruang-waktu itu sendiri (<span class="font-mono">g<sub>&mu;&nu;</sub></span>). Skalar Ricci <span class="font-mono">R</span> mengukur kelengkungan ruang-waktu, <span class="font-mono">&radic;(&minus;g) d<sup>4</sup>x</span> menjamin elemen volume 4D yang invarian, dan <span class="font-mono">S<sub>materi</sub></span> mewakili aksi kandungan materi serta energi.
+                </li>
+                <li>
+                  <strong class="text-slate-800">Memvariasikan Metrik Ruang-Waktu (<span class="font-mono">&delta;g<sup>&mu;&nu;</sup></span>):</strong> Geometri ruang-waktu digeser sedikit (<span class="font-mono">g<sup>&mu;&nu;</sup> &rarr; g<sup>&mu;&nu;</sup> + &delta;g<sup>&mu;&nu;</sup></span>) dengan syarat <span class="font-mono">&delta;S = 0</span>. Variasi suku kelengkungan menghasilkan tensor Einstein <span class="font-mono">G<sub>&mu;&nu;</sub> = R<sub>&mu;&nu;</sub> &minus; &frac12;Rg<sub>&mu;&nu;</sub></span>, sementara variasi <span class="font-mono">S<sub>materi</sub></span> mendefinisikan tensor energi-momentum <span class="font-mono">T<sub>&mu;&nu;</sub></span>.
+                </li>
+                <li>
+                  <strong class="text-slate-800">Persamaan Medan Einstein &amp; Orbit Geodesik:</strong> Penyetaraan variasi menghasilkan hukum gravitasi Einstein: distribusi massa-energi (<span class="font-mono">T<sub>&mu;&nu;</sub></span>) melengkungkan ruang-waktu (<span class="font-mono">G<sub>&mu;&nu;</sub></span>). Partikel bebas bergerak mengikuti lintasan <strong>geodesik</strong> (<span class="font-mono">&delta;&int;d&tau; = 0</span>) sebagaimana tampak pada orbit planet di sumur kelengkungan 3D (seret kanvas untuk memutar sudut pandang).
+                </li>
+              </ol>
+            </div>
+          </div>
+        `,
+        unification_qm: `
+          <div class="p-3 rounded-xl bg-purple-50 border border-purple-200 space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-purple-700">Pilar 4 • Mekanika Kuantum</div>
+            <h3 class="text-sm font-bold text-slate-900">Integral Lintasan Feynman</h3>
+            <p class="text-slate-700">
+              Mengapa alam semesta tunduk pada <span class="font-mono">&delta;S = 0</span>? Karena di tingkat kuantum paling dasar, amplitudo probabilitas adalah jumlah fase dari <strong>semua lintasan yang mungkin</strong>: <span class="font-mono">&psi; &prop; &Sigma; exp(iS/&hbar;)</span>.
+            </p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="font-bold text-slate-900">Langkah Penurunan</div>
+            <div class="font-mono text-[11px] bg-white p-2 rounded border border-slate-200 text-slate-800 leading-relaxed">
+              1. &psi;(B, t₂) = &int; &#119967;[x(t)] exp(i S[x(t)] / &hbar;) &psi;(A, t₁)<br/>
+              2. S[x₀ + &delta;x] &approx; S[x₀] + &delta;S + &frac12;&delta;&sup2;S + &hellip;<br/>
+              3. Batas &hbar; &rarr; 0 : fase S/&hbar; berosilasi liar kecuali &delta;S = 0
+            </div>
+
+            <div class="pt-1 border-t border-slate-200/80 space-y-1.5">
+              <div class="font-bold text-purple-900">Alur Penurunan dari Prinsip Aksi Stasioner</div>
+              <ol class="list-decimal pl-4 space-y-1.5 text-slate-600">
+                <li>
+                  <strong class="text-slate-800">Penjumlahan Semua Sejarah Lintasan (<span class="font-mono">&#119967;[x(t)]</span>):</strong> Dalam perumusan Feynman, setiap lintasan <span class="font-mono">x(t)</span> dari A ke B membawa panah fase berputar dengan sudut <span class="font-mono">&phi; = S[x(t)] / &hbar;</span> yang ditentukan oleh nilai Aksi klasik <span class="font-mono">S</span> pada lintasan tersebut.
+                </li>
+                <li>
+                  <strong class="text-slate-800">Ekspansi Aksi di Sekitar Lintasan Uji (<span class="font-mono">x₀</span>):</strong> Saat lintasan divariasikan sebesar <span class="font-mono">&delta;x</span>, selisih aksi antar lintasan bertetangga didominasi oleh suku orde pertama <span class="font-mono">&delta;S</span>. Di luar titik stasioner (<span class="font-mono">&delta;S &ne; 0</span>), nilai <span class="font-mono">S</span> berubah cepat dari satu jalur ke jalur berikutnya.
+                </li>
+                <li>
+                  <strong class="text-slate-800">Aproksimasi Fase Stasioner &amp; Batas Klasik (<span class="font-mono">&hbar; &rarr; 0</span>):</strong> Karena <span class="font-mono">&hbar;</span> sangat kecil dibanding aksi makroskopis (geser slider ke kiri), perubahan kecil pada <span class="font-mono">S</span> membuat panah fase berputar liar dan saling meniadakan. Hanya di sekitar lintasan <strong><span class="font-mono">&delta;S = 0</span></strong> panah-panah fase menunjuk searah dan berinterferensi konstruktif—melahirkan hukum fisika klasik!
+                </li>
+              </ol>
+            </div>
+          </div>
+        `,
+      };
+
+      // =========================================================================
+      // STATE NAVIGASI MODUL & SUBMENU
+      // =========================================================================
+      let activeTab = 'fermat';
+      let activeSubmode = {
+        fermat: 'glass',
+        brachistochrone: 'race',
+        hamilton: 'high',
+        quantum: 'bohr',
+        unification: 'classical',
+      };
+
+      const submenuDefinitions = {
+        fermat: [
+          { id: 'water', label: 'Udara → Air (n₂=1.33)' },
+          { id: 'glass', label: 'Udara → Kaca (n₂=1.50)' },
+          { id: 'diamond', label: 'Udara → Berlian (n₂=2.40)' },
+          { id: 'straight', label: 'Uji Garis Lurus' },
+          { id: 'optimal', label: 'Lintasan Minimum Snell' },
+        ],
+        brachistochrone: [
+          { id: 'race', label: '2A. Balapan 3 Lintasan (Sikloid vs Lingkaran vs Lurus)' },
+          { id: 'taut', label: '2B. Sifat Tautochrone (Waktu Tiba Identik)' },
+        ],
+        hamilton: [
+          { id: 'true', label: 'Lintasan Sejati (η = 0, δS = 0)' },
+          { id: 'high', label: 'Uji Lebih Tinggi (a₁ = +1.20 m)' },
+          { id: 'low', label: 'Uji Lebih Rendah (a₁ = −1.20 m)' },
+          { id: 'wave', label: 'Uji Bergelombang (a₂ = +0.85 m)' },
+        ],
+        quantum: [
+          { id: 'bohr', label: '4A. Kuantisasi Aksi Atom Bohr & De Broglie' },
+          { id: 'qed', label: '4B. Cermin QED Feynman & Kisi Difraksi' },
+        ],
+        unification: [
+          { id: 'classical', label: '5A. Mekanika Klasik (L = T − V)' },
+          { id: 'em', label: '5B. Elektromagnetisme (Maxwell 3D)' },
+          { id: 'gr', label: '5C. Relativitas Umum (Ruang-Waktu 3D)' },
+          { id: 'qm', label: '5D. Mekanika Kuantum (Feynman)' },
+        ],
+      };
+
+      function updateRightExplanation() {
+        const container = document.getElementById('rightExplanationScroll');
+        let key = activeTab;
+        if (activeTab === 'brachistochrone') {
+          key = activeSubmode.brachistochrone === 'taut' ? 'brachistochrone_taut' : 'brachistochrone_race';
+        } else if (activeTab === 'quantum') {
+          key = activeSubmode.quantum === 'qed' ? 'quantum_qed' : 'quantum_bohr';
+        } else if (activeTab === 'unification') {
+          key = `unification_${activeSubmode.unification}`;
+        }
+        container.innerHTML = explanationDocs[key] || '';
+        container.scrollTop = 0;
+      }
+
+      function renderSubmenuBar() {
+        const container = document.getElementById('submenuContainer');
+        const items = submenuDefinitions[activeTab] || [];
+        container.innerHTML = '';
+
+        items.forEach((item) => {
+          const btn = document.createElement('button');
+          const isSelected = activeSubmode[activeTab] === item.id;
+          btn.className = `px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+            isSelected ? 'subtab-active shadow-sm' : 'subtab-inactive'
+          }`;
+          btn.textContent = item.label;
+          btn.addEventListener('click', () => handleSubmenuSelect(item.id));
+          container.appendChild(btn);
+        });
+      }
+
+      function handleSubmenuSelect(subId) {
+        activeSubmode[activeTab] = subId;
+        renderSubmenuBar();
+
+        if (activeTab === 'fermat') {
+          if (subId === 'water') {
+            fermatState.n1 = 1.0;
+            fermatState.n2 = 1.33;
+            sliderFermatN1.value = '1.00';
+            sliderFermatN2.value = '1.33';
+          } else if (subId === 'glass') {
+            fermatState.n1 = 1.0;
+            fermatState.n2 = 1.5;
+            sliderFermatN1.value = '1.00';
+            sliderFermatN2.value = '1.50';
+          } else if (subId === 'diamond') {
+            fermatState.n1 = 1.0;
+            fermatState.n2 = 2.4;
+            sliderFermatN1.value = '1.00';
+            sliderFermatN2.value = '2.40';
+          } else if (subId === 'straight') {
+            fermatState.xUser = 2.0;
+            sliderFermatX.value = '2.00';
+          } else if (subId === 'optimal') {
+            const xOpt = findOptimalFermatX(fermatState.n1, fermatState.n2);
+            fermatState.xUser = xOpt;
+            sliderFermatX.value = xOpt.toFixed(2);
+          }
+          updateFermatUI();
+          drawFermatScene();
+          drawFermatGraph();
+        } else if (activeTab === 'brachistochrone') {
+          brachState.mode = subId;
+          brachState.simTime = 0;
+          brachState.playing = true;
+          const isTaut = subId === 'taut';
+          document.getElementById('boxBrachSliderY').classList.toggle('hidden', isTaut);
+          document.getElementById('boxBrachRaceMetrics').classList.toggle('hidden', isTaut);
+          document.getElementById('boxBrachTautMetrics').classList.toggle('hidden', !isTaut);
+          document.getElementById('centerTitle').textContent = isTaut
+            ? 'Sifat Tautochrone: Semua Benda Tiba di Dasar pada Waktu Identik'
+            : 'Balapan Lintasan Tercepat: Sikloid vs Busur Lingkaran vs Garis Lurus';
+          document.getElementById('centerHint').textContent = isTaut
+            ? 'Waktu tiba T = π√(R/g) tidak bergantung posisi lepas'
+            : 'Kurva Sikloid meminimalkan waktu tempuh Δt';
+          drawBrachScene();
+        } else if (activeTab === 'hamilton') {
+          if (subId === 'true') {
+            hamState.a1 = 0.0;
+            hamState.a2 = 0.0;
+          } else if (subId === 'high') {
+            hamState.a1 = 1.2;
+            hamState.a2 = 0.0;
+          } else if (subId === 'low') {
+            hamState.a1 = -1.2;
+            hamState.a2 = 0.0;
+          } else if (subId === 'wave') {
+            hamState.a1 = 0.0;
+            hamState.a2 = 0.85;
+          }
+          sliderHamA1.value = hamState.a1.toFixed(2);
+          sliderHamA2.value = hamState.a2.toFixed(2);
+          updateHamiltonUI();
+          drawHamiltonScene();
+          drawHamEnergyGraph();
+          drawHamActionGraph();
+        } else if (activeTab === 'quantum') {
+          const isQed = subId === 'qed';
+          document.getElementById('ctrl-quantum-bohr').classList.toggle('hidden', isQed);
+          document.getElementById('ctrl-quantum-qed').classList.toggle('hidden', !isQed);
+          document.getElementById('view-quantum-bohr').classList.toggle('hidden', isQed);
+          document.getElementById('view-quantum-qed').classList.toggle('hidden', !isQed);
+          document.getElementById('centerTitle').textContent = isQed
+            ? 'Cermin QED Feynman & Kisi Difraksi: Penjumlahan Panah Fase'
+            : 'Kuantisasi Aksi Atom Bohr & Gelombang Berdiri De Broglie';
+          document.getElementById('centerHint').textContent = isQed
+            ? 'Blokir fase berlawanan untuk memunculkan pantulan di sudut non-klasik'
+            : 'Ubah bilangan kuantum n untuk menguji interferensi gelombang elektron';
+          requestAnimationFrame(() => renderAllStaticOnce());
+        } else if (activeTab === 'unification') {
+          selectUnificationDomain(subId);
+        }
+
+        updateRightExplanation();
+      }
+
+      function switchTab(tabId) {
+        activeTab = tabId;
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const isMatch = btn.dataset.tab === tabId;
+          btn.classList.toggle('tab-active', isMatch);
+          btn.classList.toggle('tab-inactive', !isMatch);
+          const badge = btn.querySelector('span');
+          if (badge) {
+            badge.className = isMatch
+              ? 'w-4 h-4 rounded-full bg-blue-500 text-white flex items-center justify-center text-[10px] font-bold'
+              : 'w-4 h-4 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-bold';
+          }
+        });
+
+        // Tampilkan panel kontrol kiri & tampilan kanvas tengah yang sesuai
+        document.querySelectorAll('.ctrl-group').forEach((el) => {
+          el.classList.toggle('hidden', el.id !== `ctrl-${tabId}`);
+        });
+        document.querySelectorAll('.sim-view').forEach((el) => {
+          el.classList.toggle('hidden', el.id !== `view-${tabId}`);
+        });
+
+        const moduleNames = {
+          fermat: 'MODUL 1',
+          brachistochrone: 'MODUL 2',
+          hamilton: 'MODUL 3',
+          quantum: 'MODUL 4',
+          unification: 'MODUL 5',
+        };
+        document.getElementById('ctrlModuleTag').textContent = moduleNames[tabId] || 'MODUL';
+
+        // Perbarui header kanvas tengah
+        if (tabId === 'fermat') {
+          document.getElementById('centerModeBadge').textContent = '2D INTERAKTIF';
+          document.getElementById('centerTitle').textContent = 'Pembiasan Cahaya & Hukum Snellius (Prinsip Fermat)';
+          document.getElementById('centerHint').textContent = 'Seret titik oranye di garis batas medium';
+        } else if (tabId === 'brachistochrone') {
+          document.getElementById('centerModeBadge').textContent = '2D DINAMIKA';
+          const isTaut = activeSubmode.brachistochrone === 'taut';
+          document.getElementById('centerTitle').textContent = isTaut
+            ? 'Sifat Tautochrone: Semua Benda Tiba di Dasar pada Waktu Identik'
+            : 'Balapan Lintasan Tercepat: Sikloid vs Busur Lingkaran vs Garis Lurus';
+          document.getElementById('centerHint').textContent = 'Bandingkan waktu tempuh & kelajuan akhir';
+        } else if (tabId === 'hamilton') {
+          document.getElementById('centerModeBadge').textContent = '2D KALKULUS VARIASI';
+          document.getElementById('centerTitle').textContent = 'Prinsip Aksi Hamilton: S = ∫(T − V)dt pada Gerak Vertikal';
+          document.getElementById('centerHint').textContent = 'Ubah variasi η(t) dan amati titik stasioner δS = 0';
+        } else if (tabId === 'quantum') {
+          document.getElementById('centerModeBadge').textContent = '2D GELOMBANG & FASOR';
+          const isQed = activeSubmode.quantum === 'qed';
+          document.getElementById('centerTitle').textContent = isQed
+            ? 'Cermin QED Feynman & Kisi Difraksi: Penjumlahan Panah Fase'
+            : 'Kuantisasi Aksi Atom Bohr & Gelombang Berdiri De Broglie';
+          document.getElementById('centerHint').textContent = isQed
+            ? 'Ubah sudut detektor dan aktifkan Kisi Difraksi'
+            : 'Uji kestabilan gelombang materi elektron';
+        } else if (tabId === 'unification') {
+          selectUnificationDomain(activeSubmode.unification);
+        }
+
+        renderSubmenuBar();
+        updateRightExplanation();
+        requestAnimationFrame(() => renderAllStaticOnce());
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Modal Anti-Miskonsepsi
+      const modalGuide = document.getElementById('modalGuide');
+      document.getElementById('btnOpenGuide').addEventListener('click', () => modalGuide.classList.remove('hidden'));
+      document.getElementById('btnCloseGuide').addEventListener('click', () => modalGuide.classList.add('hidden'));
+      document.getElementById('btnCloseGuideBottom').addEventListener('click', () => modalGuide.classList.add('hidden'));
+      modalGuide.addEventListener('click', (e) => {
+        if (e.target === modalGuide) modalGuide.classList.add('hidden');
+      });
+
+      // =========================================================================
+      // MODUL 1: PRINSIP WAKTU TERKECIL FERMAT (OPTIK & HUKUM SNELLIUS)
+      // =========================================================================
+      const fermatState = {
+        xA: 0.4,
+        yA: 0.0,
+        xB: 3.6,
+        yB: 4.0,
+        yMid: 2.0,
+        xUser: 2.0,
+        n1: 1.0,
+        n2: 1.5,
+        c: 0.299792458,
+        pulseActive: false,
+        pulseTime: 0,
+        isDragging: false,
+      };
+
+      function fermatTravelTime(x, n1, n2) {
+        const h1 = fermatState.yMid - fermatState.yA;
+        const h2 = fermatState.yB - fermatState.yMid;
+        const d1 = Math.hypot(x - fermatState.xA, h1);
+        const d2 = Math.hypot(fermatState.xB - x, h2);
+        return (n1 * d1 + n2 * d2) / fermatState.c;
+      }
+
+      function findOptimalFermatX(n1, n2) {
+        let low = fermatState.xA;
+        let high = fermatState.xB;
+        const h1 = fermatState.yMid - fermatState.yA;
+        const h2 = fermatState.yB - fermatState.yMid;
+        for (let i = 0; i < 60; i++) {
+          const mid = 0.5 * (low + high);
+          const d1 = Math.hypot(mid - fermatState.xA, h1);
+          const d2 = Math.hypot(fermatState.xB - mid, h2);
+          const deriv = (n1 * (mid - fermatState.xA)) / d1 - (n2 * (fermatState.xB - mid)) / d2;
+          if (deriv < 0) low = mid;
+          else high = mid;
+        }
+        return 0.5 * (low + high);
+      }
+
+      function updateFermatUI() {
+        const { xUser, n1, n2, xA, xB, yA, yB, yMid } = fermatState;
+        const xOpt = findOptimalFermatX(n1, n2);
+        const tUser = fermatTravelTime(xUser, n1, n2);
+        const tOpt = fermatTravelTime(xOpt, n1, n2);
+
+        const h1 = yMid - yA;
+        const h2 = yB - yMid;
+
+        const sin1User = (xUser - xA) / Math.hypot(xUser - xA, h1);
+        const sin2User = (xB - xUser) / Math.hypot(xB - xUser, h2);
+        const sin1Opt = (xOpt - xA) / Math.hypot(xOpt - xA, h1);
+        const sin2Opt = (xB - xOpt) / Math.hypot(xB - xOpt, h2);
+
+        document.getElementById('valFermatX').textContent = `${xUser.toFixed(2)} m`;
+        document.getElementById('valFermatN1').textContent = n1.toFixed(2);
+        document.getElementById('valFermatN2').textContent = n2.toFixed(2);
+
+        document.getElementById('outFermatTUser').textContent = `${tUser.toFixed(2)} ns`;
+        document.getElementById('outFermatS1User').textContent = (n1 * sin1User).toFixed(3);
+        document.getElementById('outFermatS2User').textContent = (n2 * sin2User).toFixed(3);
+
+        document.getElementById('outFermatTOpt').textContent = `${tOpt.toFixed(2)} ns`;
+        document.getElementById('outFermatS1Opt').textContent = (n1 * sin1Opt).toFixed(3);
+        document.getElementById('outFermatS2Opt').textContent = (n2 * sin2Opt).toFixed(3);
+      }
+
+      function drawFermatScene() {
+        const canvas = document.getElementById('canvasFermat');
+        const setup = setupCanvas(canvas);
+        if (!setup) return;
+        const { ctx, w, h } = setup;
+
+        const padX = 36;
+        const padY = 24;
+        const plotW = w - padX * 2;
+        const plotH = h - padY * 2;
+        const toPxX = (xm) => padX + (xm / 4.0) * plotW;
+        const toPxY = (ym) => padY + (ym / 4.0) * plotH;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const midY = toPxY(fermatState.yMid);
+        const alpha1 = Math.min(0.14 + (fermatState.n1 - 1.0) * 0.25, 0.55);
+        const alpha2 = Math.min(0.20 + (fermatState.n2 - 1.0) * 0.28, 0.72);
+
+        ctx.fillStyle = `rgba(56, 189, 248, ${alpha1})`;
+        ctx.fillRect(0, 0, w, midY);
+
+        ctx.fillStyle = `rgba(14, 116, 144, ${alpha2})`;
+        ctx.fillRect(0, midY, w, h - midY);
+
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, midY);
+        ctx.lineTo(w, midY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#bae6fd';
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillText(`Medium 1 (n₁ = ${fermatState.n1.toFixed(2)})`, 14, 18);
+        ctx.fillStyle = '#67e8f9';
+        ctx.fillText(`Medium 2 (n₂ = ${fermatState.n2.toFixed(2)})`, 14, midY + 18);
+
+        const pAx = toPxX(fermatState.xA);
+        const pAy = toPxY(fermatState.yA);
+        const pBx = toPxX(fermatState.xB);
+        const pBy = toPxY(fermatState.yB);
+
+        const xOpt = findOptimalFermatX(fermatState.n1, fermatState.n2);
+        const pOptX = toPxX(xOpt);
+        const pUserX = toPxX(fermatState.xUser);
+
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pUserX, midY - 46);
+        ctx.lineTo(pUserX, midY + 46);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(pAx, pAy);
+        ctx.lineTo(pOptX, midY);
+        ctx.lineTo(pBx, pBy);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pAx, pAy);
+        ctx.lineTo(pUserX, midY);
+        ctx.lineTo(pBx, pBy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        [
+          { x: pAx, y: pAy, label: 'Sumber A' },
+          { x: pBx, y: pBy, label: 'Tujuan B' },
+        ].forEach((pt, idx) => {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '600 11px Inter, sans-serif';
+          ctx.fillText(pt.label, idx === 0 ? pt.x + 10 : pt.x - 58, pt.y + 4);
+        });
+
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.arc(pOptX, midY, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(pUserX, midY, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        if (fermatState.pulseActive) {
+          const drawPulseOnPath = (xMid, color) => {
+            const h1 = fermatState.yMid - fermatState.yA;
+            const h2 = fermatState.yB - fermatState.yMid;
+            const d1 = Math.hypot(xMid - fermatState.xA, h1);
+            const d2 = Math.hypot(fermatState.xB - xMid, h2);
+            const t1 = (fermatState.n1 * d1) / fermatState.c;
+            const t2 = (fermatState.n2 * d2) / fermatState.c;
+            const tTot = t1 + t2;
+
+            let curX, curY;
+            if (fermatState.pulseTime <= t1) {
+              const frac = fermatState.pulseTime / t1;
+              curX = fermatState.xA + frac * (xMid - fermatState.xA);
+              curY = fermatState.yA + frac * h1;
+            } else if (fermatState.pulseTime <= tTot) {
+              const frac = (fermatState.pulseTime - t1) / t2;
+              curX = xMid + frac * (fermatState.xB - xMid);
+              curY = fermatState.yMid + frac * h2;
+            } else {
+              curX = fermatState.xB;
+              curY = fermatState.yB;
+            }
+
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(toPxX(curX), toPxY(curY), 6.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          };
+
+          drawPulseOnPath(xOpt, '#34d399');
+          drawPulseOnPath(fermatState.xUser, '#fbbf24');
+        }
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+        ctx.fillRect(w - 184, h - 46, 174, 38);
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(w - 175, h - 35, 12, 3);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.fillText('Lintasan Sejati (Snell)', w - 157, h - 30);
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(w - 175, h - 20, 12, 3);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText('Lintasan Uji (Anda)', w - 157, h - 15);
+      }
+
+      function drawFermatGraph() {
+        const canvas = document.getElementById('canvasFermatGraph');
+        const setup = setupCanvas(canvas);
+        if (!setup) return;
+        const { ctx, w, h } = setup;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 46, padR = 18, padT = 22, padB = 22;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        const samples = [];
+        let tMin = Infinity, tMax = -Infinity;
+        for (let i = 0; i <= 100; i++) {
+          const x = 0.2 + (i / 100) * 3.6;
+          const t = fermatTravelTime(x, fermatState.n1, fermatState.n2);
+          samples.push({ x, t });
+          if (t < tMin) tMin = t;
+          if (t > tMax) tMax = t;
+        }
+        const spanT = Math.max(tMax - tMin, 0.5);
+        const yMin = tMin - spanT * 0.14;
+        const yMax = tMax + spanT * 0.08;
+
+        const toX = (x) => padL + ((x - 0.2) / 3.6) * plotW;
+        const toY = (t) => padT + plotH - ((t - yMin) / (yMax - yMin)) * plotH;
+
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.fillText('Grafik Waktu Tempuh t(x) vs Posisi Belok x', padL, 13);
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.fillText(`${yMax.toFixed(1)}ns`, 4, padT + 8);
+        ctx.fillText(`${yMin.toFixed(1)}ns`, 4, padT + plotH);
+        ctx.fillText('x = 0.2m', padL, h - 6);
+        ctx.fillText('3.8m', padL + plotW - 26, h - 6);
+
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        samples.forEach((pt, idx) => {
+          const px = toX(pt.x);
+          const py = toY(pt.t);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+
+        const xOpt = findOptimalFermatX(fermatState.n1, fermatState.n2);
+        const tOpt = fermatTravelTime(xOpt, fermatState.n1, fermatState.n2);
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.arc(toX(xOpt), toY(tOpt), 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        const tUser = fermatTravelTime(fermatState.xUser, fermatState.n1, fermatState.n2);
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(toX(fermatState.xUser), toY(tUser), 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      const sliderFermatX = document.getElementById('sliderFermatX');
+      const sliderFermatN1 = document.getElementById('sliderFermatN1');
+      const sliderFermatN2 = document.getElementById('sliderFermatN2');
+
+      sliderFermatX.addEventListener('input', (e) => {
+        fermatState.xUser = parseFloat(e.target.value);
+        updateFermatUI();
+        drawFermatScene();
+        drawFermatGraph();
+      });
+
+      sliderFermatN1.addEventListener('input', (e) => {
+        fermatState.n1 = parseFloat(e.target.value);
+        updateFermatUI();
+        drawFermatScene();
+        drawFermatGraph();
+      });
+
+      sliderFermatN2.addEventListener('input', (e) => {
+        fermatState.n2 = parseFloat(e.target.value);
+        updateFermatUI();
+        drawFermatScene();
+        drawFermatGraph();
+      });
+
+      document.getElementById('btnFermatSnap').addEventListener('click', () => {
+        const xOpt = findOptimalFermatX(fermatState.n1, fermatState.n2);
+        fermatState.xUser = xOpt;
+        sliderFermatX.value = xOpt.toFixed(2);
+        updateFermatUI();
+        drawFermatScene();
+        drawFermatGraph();
+      });
+
+      document.getElementById('btnFermatPulse').addEventListener('click', () => {
+        fermatState.pulseActive = true;
+        fermatState.pulseTime = 0;
+      });
+
+      const canvasFermatEl = document.getElementById('canvasFermat');
+      function handleFermatPointer(clientX) {
+        const rect = canvasFermatEl.getBoundingClientRect();
+        const padX = 36;
+        const plotW = rect.width - padX * 2;
+        const relX = (clientX - rect.left - padX) / plotW;
+        const xm = Math.max(0.2, Math.min(3.8, relX * 4.0));
+        fermatState.xUser = xm;
+        sliderFermatX.value = xm.toFixed(2);
+        updateFermatUI();
+        drawFermatScene();
+        drawFermatGraph();
+      }
+
+      canvasFermatEl.addEventListener('mousedown', (e) => {
+        fermatState.isDragging = true;
+        handleFermatPointer(e.clientX);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (fermatState.isDragging && activeTab === 'fermat') {
+          handleFermatPointer(e.clientX);
+        }
+      });
+      window.addEventListener('mouseup', () => {
+        fermatState.isDragging = false;
+      });
+      canvasFermatEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          fermatState.isDragging = true;
+          handleFermatPointer(e.touches[0].clientX);
+        }
+      }, { passive: true });
+      canvasFermatEl.addEventListener('touchmove', (e) => {
+        if (fermatState.isDragging && e.touches.length > 0) {
+          handleFermatPointer(e.touches[0].clientX);
+        }
+      }, { passive: true });
+      canvasFermatEl.addEventListener('touchend', () => {
+        fermatState.isDragging = false;
+      });
+
+      // =========================================================================
+      // MODUL 2: BRACHISTOCHRONE & TAUTOCHRONE (KURVA SIKLOID)
+      // =========================================================================
+      const brachState = {
+        mode: 'race',
+        g: 9.8,
+        X: 4.0,
+        Y: 2.2,
+        playing: false,
+        simTime: 0,
+        geom: null,
+      };
+
+      function computeBrachGeometry() {
+        const { X, Y, g } = brachState;
+
+        const lenLine = Math.hypot(X, Y);
+        const sinAlpha = Y / lenLine;
+        const cosAlpha = X / lenLine;
+        const timeLine = Math.sqrt((2 * lenLine) / (g * sinAlpha));
+
+        const Rc = (X * X + Y * Y) / (2 * Y);
+        const phi0 = Math.asin(Math.min(1, X / Rc));
+        const lenCircle = Rc * phi0;
+
+        const steps = 600;
+        const circleTable = [{ phi: phi0, t: 0, x: 0, y: 0, v: 0 }];
+        let accumT = 0;
+        const dPhi = phi0 / steps;
+        for (let i = 0; i < steps; i++) {
+          const p1 = phi0 - i * dPhi;
+          const p2 = phi0 - (i + 0.5) * dPhi;
+          const p3 = phi0 - (i + 1) * dPhi;
+
+          const f = (p) => {
+            const dy = Math.max(Rc * (Math.cos(p) - Math.cos(phi0)), 1e-9);
+            return Rc / Math.sqrt(2 * g * dy);
+          };
+          let dt;
+          if (i === 0) {
+            const yNext = Math.max(Rc * (Math.cos(p3) - Math.cos(phi0)), 1e-9);
+            const vNext = Math.sqrt(2 * g * yNext);
+            const ds = Rc * dPhi;
+            dt = (2 * ds) / vNext;
+          } else {
+            dt = (dPhi / 6) * (f(p1) + 4 * f(p2) + f(p3));
+          }
+          accumT += dt;
+          const xCur = X - Rc * Math.sin(p3);
+          const yCur = Y - Rc + Rc * Math.cos(p3);
+          const vCur = Math.sqrt(Math.max(0, 2 * g * yCur));
+          circleTable.push({ phi: p3, t: accumT, x: xCur, y: yCur, v: vCur });
+        }
+        const timeCircle = accumT;
+
+        const targetRatio = Y / X;
+        let low = 0.01;
+        let high = 2 * Math.PI - 0.01;
+        for (let i = 0; i < 65; i++) {
+          const mid = 0.5 * (low + high);
+          const ratio = (1 - Math.cos(mid)) / (mid - Math.sin(mid));
+          if (ratio > targetRatio) low = mid;
+          else high = mid;
+        }
+        const thetaB = 0.5 * (low + high);
+        const Rcyc = Y / (1 - Math.cos(thetaB));
+        const lenCycloid = 4 * Rcyc * (1 - Math.cos(thetaB / 2));
+        const timeCycloid = thetaB * Math.sqrt(Rcyc / g);
+        const vFinal = Math.sqrt(2 * g * Y);
+
+        brachState.geom = {
+          lenLine, sinAlpha, cosAlpha, timeLine,
+          Rc, phi0, lenCircle, circleTable, timeCircle,
+          thetaB, Rcyc, lenCycloid, timeCycloid, vFinal,
+        };
+
+        document.getElementById('valBrachY').textContent = `${Y.toFixed(2)} m`;
+        document.getElementById('outTimeCycloid').textContent = `${timeCycloid.toFixed(3)} s`;
+        document.getElementById('outLenCycloid').textContent = `${lenCycloid.toFixed(2)} m`;
+        document.getElementById('outVelCycloid').textContent = `${vFinal.toFixed(2)} m/s`;
+
+        document.getElementById('outTimeCircle').textContent = `${timeCircle.toFixed(3)} s`;
+        document.getElementById('outLenCircle').textContent = `${lenCircle.toFixed(2)} m`;
+        document.getElementById('outVelCircle').textContent = `${vFinal.toFixed(2)} m/s`;
+
+        document.getElementById('outTimeLine').textContent = `${timeLine.toFixed(3)} s`;
+        document.getElementById('outLenLine').textContent = `${lenLine.toFixed(2)} m`;
+        document.getElementById('outVelLine').textContent = `${vFinal.toFixed(2)} m/s`;
+      }
+
+      function interpolateCircleState(t) {
+        const tbl = brachState.geom.circleTable;
+        if (t <= 0) return tbl[0];
+        if (t >= tbl[tbl.length - 1].t) return tbl[tbl.length - 1];
+        let lo = 0, hi = tbl.length - 1;
+        while (hi - lo > 1) {
+          const mid = (lo + hi) >> 1;
+          if (tbl[mid].t <= t) lo = mid;
+          else hi = mid;
+        }
+        const frac = (t - tbl[lo].t) / (tbl[hi].t - tbl[lo].t || 1e-9);
+        return {
+          x: tbl[lo].x + frac * (tbl[hi].x - tbl[lo].x),
+          y: tbl[lo].y + frac * (tbl[hi].y - tbl[lo].y),
+          v: tbl[lo].v + frac * (tbl[hi].v - tbl[lo].v),
+        };
+      }
+
+      function drawBrachScene() {
+        const canvas = document.getElementById('canvasBrach');
+        const setup = setupCanvas(canvas);
+        if (!setup || !brachState.geom) return;
+        const { ctx, w, h } = setup;
+        const { X, Y, g, simTime, mode, geom } = brachState;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const padX = 48;
+        const padT = 36;
+        const padB = 40;
+        const availW = w - padX * 2;
+        const availH = h - padT - padB;
+
+        if (mode === 'race') {
+          const maxDepth = Math.max(Y, geom.Rcyc * 2);
+          const scale = Math.min(availW / X, availH / maxDepth);
+          const offsetX = padX + (availW - X * scale) * 0.5;
+          const offsetY = padT;
+
+          const toPxX = (xm) => offsetX + xm * scale;
+          const toPxY = (ym) => offsetY + ym * scale;
+
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+          ctx.lineWidth = 1;
+          for (let gx = 0; gx <= 4; gx += 1) {
+            ctx.beginPath();
+            ctx.moveTo(toPxX(gx), offsetY);
+            ctx.lineTo(toPxX(gx), offsetY + maxDepth * scale);
+            ctx.stroke();
+          }
+
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.8)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(toPxX(0), toPxY(0));
+          ctx.lineTo(toPxX(X), toPxY(Y));
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(59, 130, 246, 0.85)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let i = 0; i <= 80; i++) {
+            const p = geom.phi0 * (1 - i / 80);
+            const cx = X - geom.Rc * Math.sin(p);
+            const cy = Y - geom.Rc + geom.Rc * Math.cos(p);
+            if (i === 0) ctx.moveTo(toPxX(cx), toPxY(cy));
+            else ctx.lineTo(toPxX(cx), toPxY(cy));
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          for (let i = 0; i <= 100; i++) {
+            const th = (i / 100) * geom.thetaB;
+            const cx = geom.Rcyc * (th - Math.sin(th));
+            const cy = geom.Rcyc * (1 - Math.cos(th));
+            if (i === 0) ctx.moveTo(toPxX(cx), toPxY(cy));
+            else ctx.lineTo(toPxX(cx), toPxY(cy));
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 12px Inter, sans-serif';
+          ctx.fillText('A (Mulai)', toPxX(0) - 24, toPxY(0) - 12);
+          ctx.fillText('B (Tujuan)', toPxX(X) - 20, toPxY(Y) - 12);
+
+          const tL = Math.min(simTime, geom.timeLine);
+          const sL = 0.5 * g * geom.sinAlpha * tL * tL;
+          const posL = { x: sL * geom.cosAlpha, y: sL * geom.sinAlpha };
+          const posC = interpolateCircleState(simTime);
+          const tS = Math.min(simTime, geom.timeCycloid);
+          const thCur = Math.sqrt(g / geom.Rcyc) * tS;
+          const posS = {
+            x: geom.Rcyc * (thCur - Math.sin(thCur)),
+            y: geom.Rcyc * (1 - Math.cos(thCur)),
+          };
+
+          const drawBead = (pos, color, labelTime, finished) => {
+            const bx = toPxX(pos.x);
+            const by = toPxY(pos.y);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(bx, by, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            if (finished) {
+              ctx.fillStyle = '#f8fafc';
+              ctx.font = '600 10px JetBrains Mono, monospace';
+              ctx.fillText(`${labelTime.toFixed(3)}s`, bx + 11, by + 4);
+            }
+          };
+
+          drawBead(posL, '#f43f5e', geom.timeLine, simTime >= geom.timeLine);
+          drawBead(posC, '#3b82f6', geom.timeCircle, simTime >= geom.timeCircle);
+          drawBead(posS, '#10b981', geom.timeCycloid, simTime >= geom.timeCycloid);
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(w - 145, 12, 132, 34);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+          ctx.strokeRect(w - 145, 12, 132, 34);
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = 'bold 13px JetBrains Mono, monospace';
+          ctx.fillText(`t = ${simTime.toFixed(3)} s`, w - 134, 34);
+        } else {
+          const R = 1.1;
+          const maxW = Math.PI * R;
+          const maxH = 2 * R;
+          const scale = Math.min(availW / maxW, availH / maxH);
+          const offsetX = padX + (availW - maxW * scale) * 0.5;
+          const offsetY = padT + 8;
+
+          const toPxX = (xm) => offsetX + xm * scale;
+          const toPxY = (ym) => offsetY + ym * scale;
+
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          for (let i = 0; i <= 100; i++) {
+            const th = (i / 100) * Math.PI;
+            const cx = R * (th - Math.sin(th));
+            const cy = R * (1 - Math.cos(th));
+            if (i === 0) ctx.moveTo(toPxX(cx), toPxY(cy));
+            else ctx.lineTo(toPxX(cx), toPxY(cy));
+          }
+          ctx.stroke();
+
+          const botX = toPxX(Math.PI * R);
+          const botY = toPxY(2 * R);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(botX, botY, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.fillText('Dasar Kurva (Semua Tiba Bersamaan!)', botX - 115, botY + 20);
+
+          const omega = Math.sqrt(g / (4 * R));
+          const tArrive = Math.PI / (2 * omega);
+
+          const starts = [
+            { th0: 0.35, color: '#f59e0b', label: 'Bola 1 (Tinggi)' },
+            { th0: 1.05, color: '#38bdf8', label: 'Bola 2 (Sedang)' },
+            { th0: 1.85, color: '#f43f5e', label: 'Bola 3 (Rendah)' },
+          ];
+
+          starts.forEach((st) => {
+            const tEff = Math.min(simTime, tArrive);
+            const u0 = Math.cos(st.th0 / 2);
+            const uCur = u0 * Math.cos(omega * tEff);
+            const thCur = 2 * Math.acos(Math.max(-1, Math.min(1, uCur)));
+
+            const bx = toPxX(R * (thCur - Math.sin(thCur)));
+            const by = toPxY(R * (1 - Math.cos(thCur)));
+
+            ctx.fillStyle = st.color;
+            ctx.beginPath();
+            ctx.arc(bx, by, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            if (simTime === 0) {
+              ctx.fillStyle = st.color;
+              ctx.font = '600 11px Inter, sans-serif';
+              ctx.fillText(st.label, bx + 12, by + 4);
+            }
+          });
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(w - 220, 12, 208, 48);
+          ctx.fillStyle = '#34d399';
+          ctx.font = 'bold 12px JetBrains Mono, monospace';
+          ctx.fillText(`t = ${Math.min(simTime, tArrive).toFixed(3)} s / ${tArrive.toFixed(3)} s`, w - 210, 32);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '10px Inter, sans-serif';
+          ctx.fillText('T = π√(R/g) bebas posisi awal!', w - 210, 49);
+        }
+      }
+
+      document.getElementById('sliderBrachY').addEventListener('input', (e) => {
+        brachState.Y = parseFloat(e.target.value);
+        brachState.simTime = 0;
+        brachState.playing = false;
+        computeBrachGeometry();
+        drawBrachScene();
+      });
+
+      document.getElementById('btnBrachPlay').addEventListener('click', () => {
+        brachState.simTime = 0;
+        brachState.playing = true;
+      });
+
+      document.getElementById('btnBrachPause').addEventListener('click', () => {
+        brachState.playing = !brachState.playing;
+      });
+
+      // =========================================================================
+      // MODUL 3: PRINSIP AKSI HAMILTON (S = INTEGRAL L dt)
+      // =========================================================================
+      const hamState = {
+        m: 1.0,
+        g: 9.8,
+        T_total: 2.0,
+        a1: 1.2,
+        a2: 0.0,
+        playing: true,
+        t: 0.65,
+      };
+
+      function hamEval(t, a1, a2) {
+        const T = hamState.T_total;
+        const g = hamState.g;
+        const m = hamState.m;
+        const v0 = 0.5 * g * T;
+
+        const yTrue = v0 * t - 0.5 * g * t * t;
+        const vTrue = v0 - g * t;
+
+        const eta = a1 * Math.sin((Math.PI * t) / T) + a2 * Math.sin((2 * Math.PI * t) / T);
+        const detaDt =
+          a1 * (Math.PI / T) * Math.cos((Math.PI * t) / T) +
+          a2 * ((2 * Math.PI) / T) * Math.cos((2 * Math.PI * t) / T);
+
+        const yTrial = yTrue + eta;
+        const vTrial = vTrue + detaDt;
+
+        const kin = 0.5 * m * vTrial * vTrial;
+        const pot = m * g * yTrial;
+        const lagrangian = kin - pot;
+
+        return { yTrue, vTrue, yTrial, vTrial, kin, pot, lagrangian };
+      }
+
+      function computeActionIntegral(a1, a2) {
+        const N = 300;
+        const T = hamState.T_total;
+        const h = T / N;
+        let sum = hamEval(0, a1, a2).lagrangian + hamEval(T, a1, a2).lagrangian;
+        for (let i = 1; i < N; i++) {
+          const t = i * h;
+          const L = hamEval(t, a1, a2).lagrangian;
+          sum += (i % 2 === 0 ? 2 : 4) * L;
+        }
+        return (h / 3) * sum;
+      }
+
+      function updateHamiltonUI() {
+        const { a1, a2 } = hamState;
+        document.getElementById('valHamA1').textContent = `${a1 >= 0 ? '+' : ''}${a1.toFixed(2)} m`;
+        document.getElementById('valHamA2').textContent = `${a2 >= 0 ? '+' : ''}${a2.toFixed(2)} m`;
+
+        const sTrue = computeActionIntegral(0, 0);
+        const sUji = computeActionIntegral(a1, a2);
+        const deltaS = sUji - sTrue;
+
+        document.getElementById('outHamSTrue').textContent = `${sTrue.toFixed(2)} J·s`;
+        document.getElementById('outHamSUji').textContent = `${sUji.toFixed(2)} J·s`;
+        document.getElementById('outHamDeltaS').textContent = `ΔS = +${Math.max(0, deltaS).toFixed(2)} J·s`;
+      }
+
+      function drawHamiltonScene() {
+        const canvas = document.getElementById('canvasHamilton');
+        const setup = setupCanvas(canvas);
+        if (!setup) return;
+        const { ctx, w, h } = setup;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const splitX = Math.max(115, w * 0.26);
+        const padT = 26;
+        const padB = 28;
+        const yMin = -2.2;
+        const yMax = 7.8;
+
+        const toPyY = (ym) => padT + (h - padT - padB) * (1 - (ym - yMin) / (yMax - yMin));
+        const groundY = toPyY(0);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, splitX, h);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(splitX, 0);
+        ctx.lineTo(splitX, h);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(10, groundY);
+        ctx.lineTo(w - 14, groundY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.fillText('y=0m', 10, groundY - 5);
+        ctx.fillText('y=5m', 10, toPyY(5) - 4);
+
+        const cur = hamEval(hamState.t, hamState.a1, hamState.a2);
+        const xBallTrue = splitX * 0.38;
+        const xBallTrial = splitX * 0.72;
+
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.arc(xBallTrue, toPyY(cur.yTrue), 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(xBallTrial, toPyY(cur.yTrial), 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.fillText('Sejati', xBallTrue - 14, 16);
+        ctx.fillText('Uji', xBallTrial - 8, 16);
+
+        const gPadL = splitX + 22;
+        const gPadR = 22;
+        const gW = w - gPadL - gPadR;
+        const toPxT = (t) => gPadL + (t / hamState.T_total) * gW;
+
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const ts = (i / 100) * hamState.T_total;
+          const ev = hamEval(ts, 0, 0);
+          const px = toPxT(ts);
+          const py = toPyY(ev.yTrue);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const ts = (i / 100) * hamState.T_total;
+          const ev = hamEval(ts, hamState.a1, hamState.a2);
+          const px = toPxT(ts);
+          const py = toPyY(ev.yTrial);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const curPxT = toPxT(hamState.t);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(curPxT, padT - 4);
+        ctx.lineTo(curPxT, h - padB + 4);
+        ctx.stroke();
+
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.arc(curPxT, toPyY(cur.yTrue), 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(curPxT, toPyY(cur.yTrial), 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        [0, hamState.T_total].forEach((te) => {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(toPxT(te), groundY, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.fillText('t₁ = 0.0s', gPadL - 6, h - 9);
+        ctx.fillText(`t = ${hamState.t.toFixed(2)}s`, curPxT - 24, 16);
+        ctx.fillText('t₂ = 2.0s', gPadL + gW - 50, h - 9);
+      }
+
+      function drawHamEnergyGraph() {
+        const canvas = document.getElementById('canvasHamEnergy');
+        const setup = setupCanvas(canvas);
+        if (!setup) return;
+        const { ctx, w, h } = setup;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 36, padR = 12, padT = 22, padB = 18;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        const pts = [];
+        let minVal = -65, maxVal = 95;
+        for (let i = 0; i <= 80; i++) {
+          const ts = (i / 80) * hamState.T_total;
+          const ev = hamEval(ts, hamState.a1, hamState.a2);
+          pts.push({ ts, ...ev });
+          if (ev.kin > maxVal) maxVal = ev.kin + 10;
+          if (ev.pot > maxVal) maxVal = ev.pot + 10;
+          if (ev.lagrangian < minVal) minVal = ev.lagrangian - 10;
+        }
+
+        const toX = (t) => padL + (t / hamState.T_total) * plotW;
+        const toY = (val) => padT + plotH * (1 - (val - minVal) / (maxVal - minVal));
+        const zeroY = toY(0);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.fillText('Energi T (Biru), V (Ungu), L=T−V (Oranye)', 8, 13);
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, zeroY);
+        ctx.lineTo(padL + plotW, zeroY);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(toX(0), zeroY);
+        pts.forEach((p) => ctx.lineTo(toX(p.ts), toY(p.lagrangian)));
+        ctx.lineTo(toX(hamState.T_total), zeroY);
+        ctx.closePath();
+        ctx.fill();
+
+        const plotLine = (key, color, width) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          pts.forEach((p, i) => {
+            const x = toX(p.ts);
+            const y = toY(p[key]);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        };
+
+        plotLine('kin', '#0ea5e9', 1.6);
+        plotLine('pot', '#a855f7', 1.6);
+        plotLine('lagrangian', '#f59e0b', 2.4);
+
+        const cx = toX(hamState.t);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(cx, padT);
+        ctx.lineTo(cx, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '9px JetBrains Mono, monospace';
+        ctx.fillText('0 J', 8, zeroY + 3);
+      }
+
+      function drawHamActionGraph() {
+        const canvas = document.getElementById('canvasHamActionGraph');
+        const setup = setupCanvas(canvas);
+        if (!setup) return;
+        const { ctx, w, h } = setup;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 42, padR = 14, padT = 22, padB = 20;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        const samples = [];
+        let sMin = Infinity, sMax = -Infinity;
+        for (let i = 0; i <= 80; i++) {
+          const a1 = -2.5 + (i / 80) * 5.0;
+          const s = computeActionIntegral(a1, hamState.a2);
+          samples.push({ a1, s });
+          if (s < sMin) sMin = s;
+          if (s > sMax) sMax = s;
+        }
+        const sTrue = computeActionIntegral(0, 0);
+        sMin = Math.min(sMin, sTrue) - 1.5;
+        sMax = Math.max(sMax, sTrue) + 1.5;
+
+        const toX = (a1) => padL + ((a1 + 2.5) / 5.0) * plotW;
+        const toY = (s) => padT + plotH * (1 - (s - sMin) / (sMax - sMin));
+
+        ctx.fillStyle = '#334155';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.fillText('Kurva Nilai Aksi S(a₁) — Stasioner di a₁=0', 8, 13);
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.stroke();
+
+        const zeroX = toX(0);
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(zeroX, padT);
+        ctx.lineTo(zeroX, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        samples.forEach((pt, idx) => {
+          const px = toX(pt.a1);
+          const py = toY(pt.s);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.arc(zeroX, toY(sTrue), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        const sCur = computeActionIntegral(hamState.a1, hamState.a2);
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(toX(hamState.a1), toY(sCur), 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '9px JetBrains Mono, monospace';
+        ctx.fillText(`${sMax.toFixed(0)}`, 6, padT + 8);
+        ctx.fillText(`${sMin.toFixed(0)}`, 6, padT + plotH);
+        ctx.fillText('-2.5m', padL, h - 6);
+        ctx.fillText('0', zeroX - 3, h - 6);
+        ctx.fillText('+2.5m', padL + plotW - 28, h - 6);
+      }
+
+      const sliderHamA1 = document.getElementById('sliderHamA1');
+      const sliderHamA2 = document.getElementById('sliderHamA2');
+
+      sliderHamA1.addEventListener('input', (e) => {
+        hamState.a1 = parseFloat(e.target.value);
+        updateHamiltonUI();
+        drawHamiltonScene();
+        drawHamEnergyGraph();
+        drawHamActionGraph();
+      });
+
+      sliderHamA2.addEventListener('input', (e) => {
+        hamState.a2 = parseFloat(e.target.value);
+        updateHamiltonUI();
+        drawHamiltonScene();
+        drawHamEnergyGraph();
+        drawHamActionGraph();
+      });
+
+      document.getElementById('btnHamPlay').addEventListener('click', () => {
+        hamState.playing = !hamState.playing;
+      });
+
+      document.getElementById('btnHamReset').addEventListener('click', () => {
+        hamState.a1 = 0;
+        hamState.a2 = 0;
+        sliderHamA1.value = '0';
+        sliderHamA2.value = '0';
+        updateHamiltonUI();
+        drawHamiltonScene();
+        drawHamEnergyGraph();
+        drawHamActionGraph();
+      });
+
+      // =========================================================================
+      // MODUL 4: KUANTISASI AKSI BOHR & CERMIN QED FEYNMAN
+      // =========================================================================
+      const bohrState = {
+        n: 3.0,
+        phaseTime: 0,
+      };
+
+      function updateBohrUI() {
+        const n = bohrState.n;
+        document.getElementById('valBohrN').textContent = n.toFixed(2);
+        document.getElementById('outBohrAction').textContent = `${n.toFixed(2)} h`;
+        const energyEv = -13.6 / (n * n);
+        document.getElementById('outBohrEnergy').textContent = `${energyEv.toFixed(2)} eV`;
+
+        const isInteger = Math.abs(n - Math.round(n)) < 0.035;
+        const statusEl = document.getElementById('outBohrStatus');
+        if (isInteger) {
+          const nInt = Math.round(n);
+          statusEl.className = 'p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed';
+          statusEl.innerHTML = `<strong>Gelombang Berdiri Stabil (n = ${nInt}):</strong> Ujung gelombang bertemu sefase setelah satu putaran penuh (<span class="font-mono">2&pi;r = ${nInt}&lambda;</span>).`;
+        } else {
+          statusEl.className = 'p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-900 leading-relaxed';
+          statusEl.innerHTML = `<strong>Interferensi Destruktif (n = ${n.toFixed(2)}):</strong> Keliling bukan kelipatan bulat <span class="font-mono">&lambda;</span>, gelombang saling menghapus!`;
+        }
+
+        document.querySelectorAll('.bohr-preset').forEach((btn) => {
+          const presetVal = parseFloat(btn.dataset.bohrN);
+          const active = Math.abs(presetVal - n) < 0.02;
+          if (presetVal === 2.4) {
+            btn.className = active
+              ? 'bohr-preset py-1 rounded text-[11px] font-mono font-semibold bg-rose-600 text-white'
+              : 'bohr-preset py-1 rounded text-[11px] font-mono font-semibold bg-rose-100 text-rose-700';
+          } else {
+            btn.className = active
+              ? 'bohr-preset py-1 rounded text-[11px] font-mono font-semibold bg-purple-600 text-white'
+              : 'bohr-preset py-1 rounded text-[11px] font-mono font-semibold bg-slate-200 text-slate-700';
+          }
+        });
+      }
+
+      function drawBohrScene() {
+        const canvas = document.getElementById('canvasBohr');
+        const setup = setupCanvas(canvas);
+        if (!setup) return;
+        const { ctx, w, h } = setup;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const n = bohrState.n;
+        const isInteger = Math.abs(n - Math.round(n)) < 0.035;
+
+        const maxR = Math.min(w, h) * 0.37;
+        const minR = Math.min(w, h) * 0.16;
+        const r0 = minR + ((n - 1.0) / 4.0) * (maxR - minR);
+        const waveAmp = 12;
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const totalTurns = isInteger ? 1 : 2.5;
+        const steps = isInteger ? 240 : 540;
+        const osc = Math.cos(bohrState.phaseTime * 3.5);
+
+        ctx.strokeStyle = isInteger ? '#a855f7' : '#fb7185';
+        ctx.lineWidth = isInteger ? 2.8 : 2.0;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const theta = (i / steps) * (Math.PI * 2 * totalTurns);
+          const ampFactor = isInteger ? osc : 1.0;
+          const r = r0 + waveAmp * Math.sin(n * theta) * ampFactor;
+          const px = cx + r * Math.cos(theta);
+          const py = cy + r * Math.sin(theta);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 18);
+        grad.addColorStop(0, '#fbbf24');
+        grad.addColorStop(0.5, '#f59e0b');
+        grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillText('Inti Atom (+)', cx - 32, cy + 28);
+
+        ctx.fillStyle = isInteger ? '#34d399' : '#fda4af';
+        ctx.font = 'bold 12px JetBrains Mono, monospace';
+        ctx.fillText(
+          isInteger ? `2πr = ${Math.round(n)}λ (Konstruktif)` : `2πr = ${n.toFixed(2)}λ (Destruktif)`,
+          14,
+          22
+        );
+      }
+
+      const sliderBohrN = document.getElementById('sliderBohrN');
+      sliderBohrN.addEventListener('input', (e) => {
+        bohrState.n = parseFloat(e.target.value);
+        updateBohrUI();
+        drawBohrScene();
+      });
+
+      document.querySelectorAll('.bohr-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = parseFloat(btn.dataset.bohrN);
+          bohrState.n = val;
+          sliderBohrN.value = val.toFixed(2);
+          updateBohrUI();
+          drawBohrScene();
+        });
+      });
+
+      // Cermin QED Feynman
+      const qedState = {
+        mode: 'full',
+        detAngleDeg: 45,
+        numSegments: 25,
+        pulsePhase: 0,
+      };
+
+      function computeQEDMirrorData() {
+        const { mode, detAngleDeg, numSegments } = qedState;
+        const srcAngleRad = (45 * Math.PI) / 180;
+        const detAngleRad = (detAngleDeg * Math.PI) / 180;
+
+        const midX = 0.50;
+        const mY = 0.74;
+        const arm = 0.52;
+
+        const sX = midX - arm * Math.sin(srcAngleRad);
+        const sY = mY - arm * Math.cos(srcAngleRad);
+        const dX = midX + arm * Math.sin(detAngleRad);
+        const dY = mY - arm * Math.cos(detAngleRad);
+
+        const kWave = 140.0;
+        const segments = [];
+
+        const refDist = Math.hypot(midX - sX, mY - sY) + Math.hypot(dX - midX, mY - dY);
+        const refPhase = kWave * refDist;
+
+        for (let i = 0; i < numSegments; i++) {
+          const xNorm = 0.12 + ((i + 0.5) / numSegments) * 0.76;
+          const d1 = Math.hypot(xNorm - sX, mY - sY);
+          const d2 = Math.hypot(dX - xNorm, mY - dY);
+          const totalDist = d1 + d2;
+          const phase = kWave * totalDist;
+
+          let active = true;
+          if (mode === 'grating') {
+            active = Math.cos(phase - refPhase) > 0;
+          }
+
+          segments.push({
+            index: i,
+            xNorm,
+            totalDist,
+            phase,
+            active,
+          });
+        }
+
+        let sumCos = 0;
+        let sumSin = 0;
+        segments.forEach((seg) => {
+          if (seg.active) {
+            sumCos += Math.cos(seg.phase);
+            sumSin += Math.sin(seg.phase);
+          }
+        });
+
+        const resultantMag = Math.hypot(sumCos, sumSin);
+        const refClassicMag = 11.8;
+        const intensityPct = Math.min(100, Math.round(Math.pow(resultantMag / refClassicMag, 2) * 100));
+
+        return {
+          sX, sY, dX, dY, mY, midX,
+          segments,
+          sumCos,
+          sumSin,
+          resultantMag,
+          intensityPct,
+        };
+      }
+
+      function updateQEDUI(data) {
+        document.getElementById('valQEDAngle').textContent = `${qedState.detAngleDeg}°`;
+
+        const outInt = document.getElementById('outQEDIntensity');
+        const barInt = document.getElementById('barQEDIntensity');
+        outInt.textContent = `${data.intensityPct}%`;
+        barInt.style.width = `${Math.max(3, data.intensityPct)}%`;
+
+        if (data.intensityPct >= 30) {
+          outInt.className = 'font-mono font-extrabold text-emerald-600';
+          barInt.className = 'h-full bg-emerald-500 transition-all duration-150';
+        } else if (data.intensityPct >= 10) {
+          outInt.className = 'font-mono font-extrabold text-amber-600';
+          barInt.className = 'h-full bg-amber-500 transition-all duration-150';
+        } else {
+          outInt.className = 'font-mono font-extrabold text-rose-600';
+          barInt.className = 'h-full bg-rose-500 transition-all duration-150';
+        }
+      }
+
+      function drawMirrorQEDScene() {
+        const canvas = document.getElementById('canvasMirrorQED');
+        const setup = setupCanvas(canvas);
+        if (!setup) return;
+        const { ctx, w, h } = setup;
+
+        const data = computeQEDMirrorData();
+        updateQEDUI(data);
+
+        ctx.clearRect(0, 0, w, h);
+
+        const toPxX = (nx) => nx * w;
+        const toPxY = (ny) => ny * h;
+
+        const sx = toPxX(data.sX);
+        const sy = toPxY(data.sY);
+        const dx = toPxX(data.dX);
+        const dy = toPxY(data.dY);
+        const my = toPxY(data.mY);
+        const midPxX = toPxX(data.midX);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(midPxX, my - h * 0.54);
+        ctx.lineTo(midPxX, my);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        data.segments.forEach((seg) => {
+          const mx = toPxX(seg.xNorm);
+          if (!seg.active) return;
+
+          ctx.strokeStyle =
+            qedState.mode === 'grating'
+              ? 'rgba(52, 211, 153, 0.34)'
+              : 'rgba(56, 189, 248, 0.22)';
+          ctx.lineWidth = qedState.mode === 'grating' ? 1.4 : 1.0;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(mx, my);
+          ctx.lineTo(dx, dy);
+          ctx.stroke();
+
+          const frac = (qedState.pulsePhase * 0.42 + seg.index * 0.025) % 1;
+          let px, py;
+          if (frac < 0.5) {
+            const f = frac * 2;
+            px = sx + f * (mx - sx);
+            py = sy + f * (my - sy);
+          } else {
+            const f = (frac - 0.5) * 2;
+            px = mx + f * (dx - mx);
+            py = my + f * (dy - my);
+          }
+          ctx.fillStyle = qedState.mode === 'grating' ? 'rgba(52, 211, 153, 0.78)' : 'rgba(125, 211, 252, 0.5)';
+          ctx.beginPath();
+          ctx.arc(px, py, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        const segW = (0.76 * w) / qedState.numSegments;
+        data.segments.forEach((seg) => {
+          const mx = toPxX(seg.xNorm);
+          ctx.fillStyle = seg.active ? '#38bdf8' : '#334155';
+          ctx.fillRect(mx - segW * 0.42, my - 3, segW * 0.84, 6);
+
+          if (!seg.active) {
+            ctx.fillStyle = '#f43f5e';
+            ctx.fillRect(mx - segW * 0.42, my - 6, segW * 0.84, 3);
+          }
+
+          const clockY = my + 20;
+          const clockR = Math.min(segW * 0.36, 8.0);
+          ctx.strokeStyle = seg.active ? 'rgba(148, 163, 184, 0.45)' : 'rgba(71, 85, 105, 0.25)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(mx, clockY, clockR, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (seg.active) {
+            ctx.strokeStyle = qedState.mode === 'grating' ? '#10b981' : '#fbbf24';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(mx, clockY);
+            ctx.lineTo(mx + Math.cos(seg.phase) * clockR, clockY - Math.sin(seg.phase) * clockR);
+            ctx.stroke();
+          }
+        });
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.fillText('Permukaan Cermin (Biru = Memantul, Merah = Diblokir)', toPxX(0.12), my - 10);
+        ctx.fillText('Jam Panah Fase Kuantum Tiap Segmen', toPxX(0.12), my + 40);
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText('Sumber (45°)', sx - 32, sy - 13);
+
+        if (data.intensityPct > 5) {
+          const glowR = 12 + (data.intensityPct / 100) * 18;
+          const grad = ctx.createRadialGradient(dx, dy, 2, dx, dy, glowR);
+          grad.addColorStop(0, `rgba(16, 185, 129, ${0.35 + (data.intensityPct / 100) * 0.55})`);
+          grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(dx, dy, glowR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = data.intensityPct >= 25 ? '#10b981' : '#64748b';
+        ctx.beginPath();
+        ctx.arc(dx, dy, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText(`Detektor (${qedState.detAngleDeg}°)`, dx - 34, dy - 13);
+
+        drawMirrorPhasor(data);
+      }
+
+      function drawMirrorPhasor(data) {
+        const canvas = document.getElementById('canvasMirrorPhasor');
+        const setup = setupCanvas(canvas);
+        if (!setup) return;
+        const { ctx, w, h } = setup;
+
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.fillText('Penjumlahan Vektor Fase Ujung-ke-Pangkal (Garis Biru = Resultan)', 12, 15);
+
+        const pts = [{ x: 0, y: 0 }];
+        let cx = 0;
+        let cy = 0;
+        let minX = 0, maxX = 0, minY = 0, maxY = 0;
+
+        data.segments.forEach((seg) => {
+          if (!seg.active) return;
+          cx += Math.cos(seg.phase);
+          cy += Math.sin(seg.phase);
+          pts.push({ x: cx, y: cy });
+          if (cx < minX) minX = cx;
+          if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy;
+          if (cy > maxY) maxY = cy;
+        });
+
+        const spanX = Math.max(maxX - minX, 3.0);
+        const spanY = Math.max(maxY - minY, 3.0);
+        const padT = 24, padB = 14, padX = 28;
+        const scale = Math.min((w - padX * 2) / spanX, (h - padT - padB) / spanY);
+        const centerX = w * 0.5 - ((minX + maxX) * 0.5) * scale;
+        const centerY = padT + (h - padT - padB) * 0.5 + ((minY + maxY) * 0.5) * scale;
+
+        const toPx = (ux, uy) => ({
+          px: centerX + ux * scale,
+          py: centerY - uy * scale,
+        });
+
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p1 = toPx(pts[i].x, pts[i].y);
+          const p2 = toPx(pts[i + 1].x, pts[i + 1].y);
+          ctx.strokeStyle = qedState.mode === 'grating' ? '#34d399' : '#fbbf24';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(p1.px, p1.py);
+          ctx.lineTo(p2.px, p2.py);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(p2.px, p2.py, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const startPx = toPx(pts[0].x, pts[0].y);
+        const endPx = toPx(pts[pts.length - 1].x, pts[pts.length - 1].y);
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(startPx.px, startPx.py);
+        ctx.lineTo(endPx.px, endPx.py);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(startPx.px, startPx.py, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(endPx.px, endPx.py, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function setQEDMode(newMode) {
+        qedState.mode = newMode;
+        document.getElementById('btnQEDFullMirror').className =
+          newMode === 'full'
+            ? 'px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white transition text-left flex items-center justify-between'
+            : 'px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 transition text-left flex items-center justify-between';
+        document.getElementById('btnQEDGrating').className =
+          newMode === 'grating'
+            ? 'px-2.5 py-2 rounded-lg text-xs font-semibold bg-rose-600 text-white shadow-sm transition text-left flex items-center justify-between'
+            : 'px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 transition text-left flex items-center justify-between';
+        drawMirrorQEDScene();
+      }
+
+      document.getElementById('btnQEDFullMirror').addEventListener('click', () => setQEDMode('full'));
+      document.getElementById('btnQEDGrating').addEventListener('click', () => setQEDMode('grating'));
+
+      const sliderQEDAngle = document.getElementById('sliderQEDAngle');
+      sliderQEDAngle.addEventListener('input', (e) => {
+        qedState.detAngleDeg = parseInt(e.target.value, 10);
+        drawMirrorQEDScene();
+      });
+
+      document.getElementById('btnQEDSnap22').addEventListener('click', () => {
+        qedState.detAngleDeg = 22;
+        sliderQEDAngle.value = '22';
+        drawMirrorQEDScene();
+      });
+
+      document.getElementById('btnQEDSnap45').addEventListener('click', () => {
+        qedState.detAngleDeg = 45;
+        sliderQEDAngle.value = '45';
+        setQEDMode('full');
+      });
+
+      // =========================================================================
+      // MODUL 5: PENYATUAN SELURUH HUKUM FISIKA (2D & 3D INTERAKTIF)
+      // =========================================================================
+      const uniMeta = {
+        classical: {
+          modeBadge: '2D DINAMIKA',
+          title: 'Mekanika Klasik: Lagrangian L = T − V Menurunkan Hukum Newton (F = ma)',
+          hint: 'Amati vektor gaya pemulih F = −kx dan pertukaran energi T, V, L',
+          paramLabel: 'Amplitudo Osilasi:',
+          inFormula: 'L = ½mẋ² − ½kx²',
+          outFormula: 'm ẍ = −kx  ⇔  F = ma',
+          is3D: false,
+        },
+        em: {
+          modeBadge: '3D GELOMBANG EM',
+          title: 'Elektromagnetisme: Aksi Medan Menurunkan Persamaan Maxwell (3D)',
+          hint: 'Seret kanvas untuk memutar sudut pandang 3D gelombang E ⊥ B',
+          paramLabel: 'Frekuensi Gelombang:',
+          inFormula: 'ℒ = −(1/4μ₀) F_μν F^μν − J^μ A_μ',
+          outFormula: '∂_μ F^μν = μ₀ J^ν  (Maxwell)',
+          is3D: true,
+        },
+        gr: {
+          modeBadge: '3D RUANG-WAKTU',
+          title: 'Relativitas Umum: Aksi Einstein-Hilbert & Geodesik Ruang-Waktu (3D)',
+          hint: 'Seret kanvas untuk memutar perspektif 3D kelengkungan ruang-waktu',
+          paramLabel: 'Massa Bintang Pusat:',
+          inFormula: 'S = ∫ R √(−g) d⁴x + S_materi',
+          outFormula: 'R_μν − ½Rg_μν = (8πG/c⁴)T_μν',
+          is3D: true,
+        },
+        qm: {
+          modeBadge: '2D KUANTUM',
+          title: 'Mekanika Kuantum: Integral Lintasan Feynman → Batas Klasik (δS = 0)',
+          hint: 'Geser skala ħ ke kiri untuk melihat penyempitan ke lintasan klasik',
+          paramLabel: 'Skala Kuantum (ħ):',
+          inFormula: 'ψ(A→B) ∝ ∑ exp(i S / ħ)',
+          outFormula: 'Limit ħ → 0  ⇒  δS = 0',
+          is3D: false,
+        },
+      };
+
+      const uniState = {
+        domain: 'classical',
+        param: 1.0,
+        playing: true,
+        time: 0,
+        yaw: 0.58,
+        pitch: 0.42,
+        dragging3D: false,
+        lastX: 0,
+        lastY: 0,
+      };
+
+      function updateUniPauseButton() {
+        const btn = document.getElementById('btnUniPause');
+        if (!btn) return;
+        if (uniState.playing) {
+          btn.className = 'w-full px-2.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition shadow-sm flex items-center justify-center gap-1.5';
+          btn.innerHTML = '<span>&#10074;&#10074;</span><span>Jeda Animasi</span>';
+        } else {
+          btn.className = 'w-full px-2.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm flex items-center justify-center gap-1.5';
+          btn.innerHTML = '<span>&#9654;</span><span>Lanjutkan Animasi</span>';
+        }
+      }
+
+      document.getElementById('btnUniPause').addEventListener('click', () => {
+        uniState.playing = !uniState.playing;
+        updateUniPauseButton();
+        drawUnificationScene();
+      });
+
+      function selectUnificationDomain(domainKey) {
+        uniState.domain = domainKey;
+        const meta = uniMeta[domainKey] || uniMeta.classical;
+
+        document.getElementById('centerModeBadge').textContent = meta.modeBadge;
+        document.getElementById('centerTitle').textContent = meta.title;
+        document.getElementById('centerHint').textContent = meta.hint;
+        document.getElementById('uniParamLabel').textContent = meta.paramLabel;
+        document.getElementById('ctrlUniInputFormula').textContent = meta.inFormula;
+        document.getElementById('ctrlUniOutputFormula').textContent = meta.outFormula;
+        document.getElementById('boxUniReset3D').classList.toggle('hidden', !meta.is3D);
+
+        drawUnificationScene();
+      }
+
+      document.getElementById('sliderUniParam').addEventListener('input', (e) => {
+        uniState.param = parseFloat(e.target.value);
+        document.getElementById('valUniParam').textContent = uniState.param.toFixed(2);
+        drawUnificationScene();
+      });
+
+      document.getElementById('btnUniResetCamera').addEventListener('click', () => {
+        uniState.yaw = 0.58;
+        uniState.pitch = 0.42;
+        drawUnificationScene();
+      });
+
+      // Proyeksi 3D ke 2D untuk simulasi 5B (Maxwell 3D) dan 5C (Relativitas Umum 3D)
+      function project3D(x, y, z, cx, cy, scale) {
+        const cosY = Math.cos(uniState.yaw);
+        const sinY = Math.sin(uniState.yaw);
+        const cosP = Math.cos(uniState.pitch);
+        const sinP = Math.sin(uniState.pitch);
+
+        const x1 = x * cosY - z * sinY;
+        const z1 = x * sinY + z * cosY;
+        const y2 = y * cosP - z1 * sinP;
+        const z2 = y * sinP + z1 * cosP;
+
+        const fov = 7.5;
+        const perspective = fov / Math.max(2.0, fov + z2);
+        return {
+          px: cx + x1 * scale * perspective,
+          py: cy - y2 * scale * perspective,
+          depth: z2,
+        };
+      }
+
+      function drawArrowHead2D(ctx, fromX, fromY, toX, toY, color, size) {
+        const angle = Math.atan2(toY - fromY, toX - fromX);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(toX, toY);
+        ctx.lineTo(toX - size * Math.cos(angle - Math.PI / 6), toY - size * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(toX - size * Math.cos(angle + Math.PI / 6), toY - size * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawUnificationScene() {
+        const canvas = document.getElementById('canvasUnificationAnim');
+        const setup = setupCanvas(canvas);
+        if (!setup) return;
+        const { ctx, w, h } = setup;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const domain = uniState.domain;
+        const param = uniState.param;
+        const t = uniState.time;
+
+        // =====================================================================
+        // 5A. MEKANIKA KLASIK: OSILATOR HARMONIK (L = T - V => F = -kx = ma)
+        // =====================================================================
+        if (domain === 'classical') {
+          const topH = h * 0.48;
+          const botY = topH + 10;
+          const botH = h - botY - 12;
+
+          // Zona atas: Visualisasi massa-pegas 2D
+          const wallX = w * 0.14;
+          const eqX = w * 0.52;
+          const maxDisp = Math.min(w * 0.26, 150) * param;
+          const omega = 2.4;
+          const xDisp = maxDisp * Math.cos(omega * t);
+          const vVal = -maxDisp * omega * Math.sin(omega * t);
+          const massX = eqX + xDisp;
+          const railY = topH * 0.56;
+
+          // Lantai & dinding penahan
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(wallX, railY - 42);
+          ctx.lineTo(wallX, railY + 26);
+          ctx.lineTo(w * 0.90, railY + 26);
+          ctx.stroke();
+
+          // Garis kesetimbangan x = 0
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.beginPath();
+          ctx.moveTo(eqX, railY - 46);
+          ctx.lineTo(eqX, railY + 26);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '10px JetBrains Mono, monospace';
+          ctx.fillText('x = 0 (Setimbang)', eqX - 44, railY + 40);
+
+          // Gambar pegas zig-zag
+          const coils = 14;
+          const springEnd = massX - 24;
+          const springLen = Math.max(20, springEnd - wallX);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(wallX, railY);
+          for (let i = 1; i < coils; i++) {
+            const sx = wallX + (i / coils) * springLen;
+            const sy = railY + (i % 2 === 0 ? -11 : 11);
+            ctx.lineTo(sx, sy);
+          }
+          ctx.lineTo(springEnd, railY);
+          ctx.stroke();
+
+          // Blok massa m
+          ctx.fillStyle = '#2563eb';
+          ctx.fillRect(massX - 24, railY - 22, 48, 44);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(massX - 24, railY - 22, 48, 44);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px Inter, sans-serif';
+          ctx.fillText('m', massX - 6, railY + 4);
+
+          // Vektor gaya pemulih F = -kx
+          if (Math.abs(xDisp) > 6) {
+            const fVecLen = -xDisp * 0.55;
+            const fEndX = massX + fVecLen;
+            const fY = railY - 34;
+            ctx.strokeStyle = '#f43f5e';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(massX, fY);
+            ctx.lineTo(fEndX, fY);
+            ctx.stroke();
+            drawArrowHead2D(ctx, massX, fY, fEndX, fY, '#f43f5e', 7);
+
+            ctx.fillStyle = '#fda4af';
+            ctx.font = 'bold 11px JetBrains Mono, monospace';
+            ctx.fillText('F = -kx = ma', Math.min(massX, fEndX), fY - 8);
+          }
+
+          // Zona bawah: Grafik T(t), V(t), dan Lagrangian L = T - V
+          const padL = 44, padR = 20, padT = botY + 24, padB = h - 22;
+          const gW = w - padL - padR;
+          const gH = Math.max(40, padB - padT);
+          const zeroY = padT + gH * 0.5;
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.fillRect(padL - 8, botY, gW + 16, h - botY - 8);
+
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, zeroY);
+          ctx.lineTo(padL + gW, zeroY);
+          ctx.stroke();
+
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.fillText('Pertukaran Energi Sesaat: Kinetik T (Biru), Potensial V (Ungu), Lagrangian L = T − V (Oranye)', padL, botY + 14);
+
+          const E_max = 0.5 * param * param;
+          const toGY = (val) => zeroY - (val / Math.max(0.2, E_max)) * (gH * 0.44);
+
+          const drawWaveMetric = (fn, color, width) => {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            for (let i = 0; i <= 120; i++) {
+              const frac = i / 120;
+              const ts = t - 2.6 * (1 - frac);
+              const val = fn(ts);
+              const px = padL + frac * gW;
+              const py = toGY(val);
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          };
+
+          drawWaveMetric((ts) => 0.5 * param * param * Math.pow(Math.sin(omega * ts), 2), '#38bdf8', 1.8);
+          drawWaveMetric((ts) => 0.5 * param * param * Math.pow(Math.cos(omega * ts), 2), '#c084fc', 1.8);
+          drawWaveMetric(
+            (ts) =>
+              0.5 * param * param * (Math.pow(Math.sin(omega * ts), 2) - Math.pow(Math.cos(omega * ts), 2)),
+            '#fbbf24',
+            2.6
+          );
+        }
+
+        // =====================================================================
+        // 5B. ELEKTROMAGNETISME: GELOMBANG TRANSVERSAL 3D (E ⊥ B ⊥ c)
+        // =====================================================================
+        else if (domain === 'em') {
+          const cx = w * 0.50;
+          const cy = h * 0.54;
+          const scale = Math.min(w, h) * 0.13;
+
+          // Grid lantai referensi 3D
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.lineWidth = 1;
+          for (let gx = -3.2; gx <= 3.2; gx += 0.8) {
+            const p1 = project3D(gx, -1.45, -1.6, cx, cy, scale);
+            const p2 = project3D(gx, -1.45, 1.6, cx, cy, scale);
+            ctx.beginPath();
+            ctx.moveTo(p1.px, p1.py);
+            ctx.lineTo(p2.px, p2.py);
+            ctx.stroke();
+          }
+          for (let gz = -1.6; gz <= 1.6; gz += 0.8) {
+            const p1 = project3D(-3.2, -1.45, gz, cx, cy, scale);
+            const p2 = project3D(3.2, -1.45, gz, cx, cy, scale);
+            ctx.beginPath();
+            ctx.moveTo(p1.px, p1.py);
+            ctx.lineTo(p2.px, p2.py);
+            ctx.stroke();
+          }
+
+          // Sumbu koordinat X (arah rambat c), Y (medan E), Z (medan B)
+          const origin = project3D(-3.1, 0, 0, cx, cy, scale);
+          const endX = project3D(3.5, 0, 0, cx, cy, scale);
+          const endY = project3D(-3.1, 1.65, 0, cx, cy, scale);
+          const endZ = project3D(-3.1, 0, 1.65, cx, cy, scale);
+
+          // Sumbu X (arah rambat)
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(origin.px, origin.py);
+          ctx.lineTo(endX.px, endX.py);
+          ctx.stroke();
+          drawArrowHead2D(ctx, origin.px, origin.py, endX.px, endX.py, '#34d399', 7);
+          ctx.fillStyle = '#6ee7b7';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.fillText('Arah Rambat c (E × B)', endX.px - 95, endX.py + 16);
+
+          // Sumbu Y (Medan E)
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(origin.px, origin.py);
+          ctx.lineTo(endY.px, endY.py);
+          ctx.stroke();
+          drawArrowHead2D(ctx, origin.px, origin.py, endY.px, endY.py, '#38bdf8', 6);
+          ctx.fillStyle = '#7dd3fc';
+          ctx.fillText('+Y (E)', endY.px - 16, endY.py - 8);
+
+          // Sumbu Z (Medan B)
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(origin.px, origin.py);
+          ctx.lineTo(endZ.px, endZ.py);
+          ctx.stroke();
+          drawArrowHead2D(ctx, origin.px, origin.py, endZ.px, endZ.py, '#fbbf24', 6);
+          ctx.fillStyle = '#fde68a';
+          ctx.fillText('+Z (B)', endZ.px - 10, endZ.py + 14);
+
+          // Antena dipol sumber radiasi di x = -3.35
+          const dipTop = project3D(-3.35, 1.15, 0, cx, cy, scale);
+          const dipBot = project3D(-3.35, -1.15, 0, cx, cy, scale);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(dipTop.px, dipTop.py);
+          ctx.lineTo(dipBot.px, dipBot.py);
+          ctx.stroke();
+
+          const kWave = 1.65 * param;
+          const omega = 3.2 * param;
+          const amp = 1.12;
+          const chargeY = 0.65 * Math.sin(-omega * t);
+          const chargePos = project3D(-3.35, chargeY, 0, cx, cy, scale);
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.arc(chargePos.px, chargePos.py, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = '#fda4af';
+          ctx.font = '600 10px Inter, sans-serif';
+          ctx.fillText('Dipol', dipBot.px - 14, dipBot.py + 15);
+
+          // Hitung titik-titik selubung gelombang E (bidang XY) dan B (bidang XZ)
+          const N = 120;
+          const xStart = -3.1;
+          const xEnd = 3.2;
+          const ptsAxis = [];
+          const ptsE = [];
+          const ptsB = [];
+
+          for (let i = 0; i <= N; i++) {
+            const x = xStart + (i / N) * (xEnd - xStart);
+            const phase = kWave * (x - xStart) - omega * t;
+            const val = amp * Math.sin(phase);
+            ptsAxis.push(project3D(x, 0, 0, cx, cy, scale));
+            ptsE.push(project3D(x, val, 0, cx, cy, scale));
+            ptsB.push(project3D(x, 0, val, cx, cy, scale));
+          }
+
+          // Pita bidang transparan untuk medan B (oranye)
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+          ctx.beginPath();
+          ctx.moveTo(ptsAxis[0].px, ptsAxis[0].py);
+          for (let i = 0; i <= N; i++) ctx.lineTo(ptsB[i].px, ptsB[i].py);
+          for (let i = N; i >= 0; i--) ctx.lineTo(ptsAxis[i].px, ptsAxis[i].py);
+          ctx.closePath();
+          ctx.fill();
+
+          // Pita bidang transparan untuk medan E (biru)
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+          ctx.beginPath();
+          ctx.moveTo(ptsAxis[0].px, ptsAxis[0].py);
+          for (let i = 0; i <= N; i++) ctx.lineTo(ptsE[i].px, ptsE[i].py);
+          for (let i = N; i >= 0; i--) ctx.lineTo(ptsAxis[i].px, ptsAxis[i].py);
+          ctx.closePath();
+          ctx.fill();
+
+          // Vektor panah medan E dan B pada titik sampel berkala
+          for (let i = 4; i <= N - 2; i += 6) {
+            const ax = ptsAxis[i];
+            const pe = ptsE[i];
+            const pb = ptsB[i];
+
+            if (Math.hypot(pe.px - ax.px, pe.py - ax.py) > 5) {
+              ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(ax.px, ax.py);
+              ctx.lineTo(pe.px, pe.py);
+              ctx.stroke();
+              drawArrowHead2D(ctx, ax.px, ax.py, pe.px, pe.py, '#38bdf8', 4.5);
+            }
+
+            if (Math.hypot(pb.px - ax.px, pb.py - ax.py) > 5) {
+              ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(ax.px, ax.py);
+              ctx.lineTo(pb.px, pb.py);
+              ctx.stroke();
+              drawArrowHead2D(ctx, ax.px, ax.py, pb.px, pb.py, '#fbbf24', 4.5);
+            }
+          }
+
+          // Kurva selubung kontinu medan B (oranye)
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ptsB.forEach((p, i) => {
+            if (i === 0) ctx.moveTo(p.px, p.py);
+            else ctx.lineTo(p.px, p.py);
+          });
+          ctx.stroke();
+
+          // Kurva selubung kontinu medan E (biru)
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ptsE.forEach((p, i) => {
+            if (i === 0) ctx.moveTo(p.px, p.py);
+            else ctx.lineTo(p.px, p.py);
+          });
+          ctx.stroke();
+
+          // Legenda ringkas di pojok kiri atas kanvas
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+          ctx.fillRect(14, 14, 245, 58);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+          ctx.strokeRect(14, 14, 245, 58);
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.fillText('— Medan Listrik E (Bidang Vertikal Y)', 22, 31);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillText('— Medan Magnet B (Bidang Horizontal Z)', 22, 47);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '10px JetBrains Mono, monospace';
+          ctx.fillText('E ⊥ B ⊥ c   |   c = 1/√(μ₀ε₀)', 22, 63);
+        }
+
+        // =====================================================================
+        // 5C. RELATIVITAS UMUM: KELENGKUNGAN RUANG-WAKTU & GEODESIK (3D)
+        // =====================================================================
+        else if (domain === 'gr') {
+          const cx = w * 0.50;
+          const cy = h * 0.48;
+          const scale = Math.min(w, h) * 0.135;
+          const massFactor = 1.35 * param;
+
+          const wellDepth = (r) => -massFactor / Math.sqrt(r * r + 0.55);
+
+          // Gambar jaring (grid) kelengkungan ruang-waktu 3D
+          const gridRange = 3.2;
+          const gridSteps = 22;
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.30)';
+          ctx.lineWidth = 1.1;
+
+          for (let ix = 0; ix <= gridSteps; ix++) {
+            const x = -gridRange + (ix / gridSteps) * (2 * gridRange);
+            ctx.beginPath();
+            for (let iz = 0; iz <= gridSteps; iz++) {
+              const z = -gridRange + (iz / gridSteps) * (2 * gridRange);
+              const r = Math.hypot(x, z);
+              const pt = project3D(x, wellDepth(r), z, cx, cy, scale);
+              if (iz === 0) ctx.moveTo(pt.px, pt.py);
+              else ctx.lineTo(pt.px, pt.py);
+            }
+            ctx.stroke();
+          }
+
+          for (let iz = 0; iz <= gridSteps; iz++) {
+            const z = -gridRange + (iz / gridSteps) * (2 * gridRange);
+            ctx.beginPath();
+            for (let ix = 0; ix <= gridSteps; ix++) {
+              const x = -gridRange + (ix / gridSteps) * (2 * gridRange);
+              const r = Math.hypot(x, z);
+              const pt = project3D(x, wellDepth(r), z, cx, cy, scale);
+              if (ix === 0) ctx.moveTo(pt.px, pt.py);
+              else ctx.lineTo(pt.px, pt.py);
+            }
+            ctx.stroke();
+          }
+
+          // Lintasan orbit geodesik melingkar di dalam sumur kelengkungan
+          const orbitR = 1.85;
+          const orbitY = wellDepth(orbitR) + 0.08;
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          for (let i = 0; i <= 80; i++) {
+            const ang = (i / 80) * Math.PI * 2;
+            const pt = project3D(orbitR * Math.cos(ang), orbitY, orbitR * Math.sin(ang), cx, cy, scale);
+            if (i === 0) ctx.moveTo(pt.px, pt.py);
+            else ctx.lineTo(pt.px, pt.py);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Bintang masif di pusat kelengkungan
+          const starPos = project3D(0, wellDepth(0) + 0.35, 0, cx, cy, scale);
+          const starR = 14 + param * 5;
+          const grad = ctx.createRadialGradient(starPos.px, starPos.py, 2, starPos.px, starPos.py, starR * 1.8);
+          grad.addColorStop(0, '#fef08a');
+          grad.addColorStop(0.45, '#f59e0b');
+          grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(starPos.px, starPos.py, starR * 1.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(starPos.px, starPos.py, starR * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Planet bergerak mengikuti geodesik (kecepatan sudut bertambah dengan akar massa)
+          const angularVel = 1.35 * Math.sqrt(param);
+          const thetaP = t * angularVel;
+          const planetPos = project3D(
+            orbitR * Math.cos(thetaP),
+            orbitY,
+            orbitR * Math.sin(thetaP),
+            cx,
+            cy,
+            scale
+          );
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(planetPos.px, planetPos.py, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.fillText('Lintasan Geodesik (δ∫dτ = 0)', 16, 24);
+        }
+
+        // =====================================================================
+        // 5D. MEKANIKA KUANTUM: INTEGRAL LINTASAN FEYNMAN -> BATAS KLASIK
+        // =====================================================================
+        else if (domain === 'qm') {
+          const padL = 38;
+          const padR = 152;
+          const plotW = w - padL - padR;
+          const midY = h * 0.5;
+
+          const hbarEff = Math.max(0.12, param * 0.45);
+          const numPaths = 23;
+          const phasors = [];
+
+          for (let i = 0; i < numPaths; i++) {
+            const u = -1 + (2 * i) / (numPaths - 1);
+            const isClassical = Math.abs(u) < 0.01;
+            const actionVal = 7.5 * u * u;
+            const phase = actionVal / hbarEff - t * 1.2;
+            phasors.push({ u, phase, isClassical });
+
+            const coherenceBand = Math.min(0.7, 0.24 * Math.sqrt(hbarEff / 0.35));
+            const isCoherent = Math.abs(u) <= coherenceBand;
+
+            ctx.strokeStyle = isClassical
+              ? '#10b981'
+              : isCoherent
+              ? 'rgba(56, 189, 248, 0.72)'
+              : 'rgba(148, 163, 184, 0.22)';
+            ctx.lineWidth = isClassical ? 3 : isCoherent ? 1.8 : 1.1;
+
+            ctx.beginPath();
+            for (let s = 0; s <= 50; s++) {
+              const tau = s / 50;
+              const px = padL + tau * plotW;
+              const offset = u * (h * 0.39) * Math.sin(Math.PI * tau);
+              const py = midY - offset;
+              if (s === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+
+            // Panah fase kecil di titik tengah lintasan
+            const midX = padL + plotW * 0.5;
+            const midPathY = midY - u * (h * 0.39);
+            const arrowLen = 10;
+            const ax = midX + Math.cos(phase) * arrowLen;
+            const ay = midPathY - Math.sin(phase) * arrowLen;
+
+            ctx.strokeStyle = isClassical ? '#34d399' : isCoherent ? '#38bdf8' : 'rgba(251, 191, 36, 0.6)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(midX, midPathY);
+            ctx.lineTo(ax, ay);
+            ctx.stroke();
+          }
+
+          [padL, padL + plotW].forEach((px, idx) => {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(px, midY, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillText(idx === 0 ? 'A' : 'B', idx === 0 ? px - 16 : px + 9, midY + 4);
+          });
+
+          // Kotak penjumlahan fasor di sebelah kanan kanvas
+          const boxX = w - padR + 12;
+          const boxW = padR - 22;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+          ctx.fillRect(boxX, 12, boxW, h - 24);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+          ctx.strokeRect(boxX, 12, boxW, h - 24);
+
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.fillText('Jumlah Fasor', boxX + 10, 28);
+          ctx.fillText('∑ exp(iS/ħ)', boxX + 10, 41);
+
+          let sumX = boxX + boxW * 0.45;
+          let sumY = h * 0.60;
+          const startX = sumX;
+          const startY = sumY;
+          const stepLen = 6.8;
+
+          phasors.forEach((p) => {
+            const nx = sumX + Math.cos(p.phase) * stepLen;
+            const ny = sumY - Math.sin(p.phase) * stepLen;
+            ctx.strokeStyle = p.isClassical ? '#10b981' : 'rgba(251, 191, 36, 0.78)';
+            ctx.lineWidth = p.isClassical ? 2.5 : 1.3;
+            ctx.beginPath();
+            ctx.moveTo(sumX, sumY);
+            ctx.lineTo(nx, ny);
+            ctx.stroke();
+            sumX = nx;
+            sumY = ny;
+          });
+
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.lineTo(sumX, sumY);
+          ctx.stroke();
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '10px Inter, sans-serif';
+          ctx.fillText('Dominan di', boxX + 10, h - 28);
+          ctx.fillText('zona δS ≈ 0', boxX + 10, h - 16);
+        }
+      }
+
+      // Kontrol putar kamera 3D dengan mouse / sentuhan pada kanvas Modul 5
+      const canvasUniEl = document.getElementById('canvasUnificationAnim');
+      canvasUniEl.addEventListener('mousedown', (e) => {
+        if (uniMeta[uniState.domain]?.is3D) {
+          uniState.dragging3D = true;
+          uniState.lastX = e.clientX;
+          uniState.lastY = e.clientY;
+        }
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (uniState.dragging3D && activeTab === 'unification') {
+          const dx = e.clientX - uniState.lastX;
+          const dy = e.clientY - uniState.lastY;
+          uniState.lastX = e.clientX;
+          uniState.lastY = e.clientY;
+          uniState.yaw += dx * 0.008;
+          uniState.pitch = Math.max(-1.1, Math.min(1.25, uniState.pitch + dy * 0.008));
+          drawUnificationScene();
+        }
+      });
+      window.addEventListener('mouseup', () => {
+        uniState.dragging3D = false;
+      });
+      canvasUniEl.addEventListener('touchstart', (e) => {
+        if (uniMeta[uniState.domain]?.is3D && e.touches.length > 0) {
+          uniState.dragging3D = true;
+          uniState.lastX = e.touches[0].clientX;
+          uniState.lastY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      canvasUniEl.addEventListener('touchmove', (e) => {
+        if (uniState.dragging3D && activeTab === 'unification' && e.touches.length > 0) {
+          const dx = e.touches[0].clientX - uniState.lastX;
+          const dy = e.touches[0].clientY - uniState.lastY;
+          uniState.lastX = e.touches[0].clientX;
+          uniState.lastY = e.touches[0].clientY;
+          uniState.yaw += dx * 0.008;
+          uniState.pitch = Math.max(-1.1, Math.min(1.25, uniState.pitch + dy * 0.008));
+          drawUnificationScene();
+        }
+      }, { passive: true });
+      canvasUniEl.addEventListener('touchend', () => {
+        uniState.dragging3D = false;
+      });
+
+      // =========================================================================
+      // LOOP ANIMASI UTAMA & INISIALISASI HALAMAN
+      // =========================================================================
+      let lastTimestamp = null;
+
+      function animateLoop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+        lastTimestamp = timestamp;
+
+        if (activeTab === 'fermat' && fermatState.pulseActive) {
+          fermatState.pulseTime += dt * 12.0;
+          const xOpt = findOptimalFermatX(fermatState.n1, fermatState.n2);
+          const maxT = Math.max(
+            fermatTravelTime(xOpt, fermatState.n1, fermatState.n2),
+            fermatTravelTime(fermatState.xUser, fermatState.n1, fermatState.n2)
+          );
+          if (fermatState.pulseTime > maxT + 2.5) {
+            fermatState.pulseActive = false;
+          }
+          drawFermatScene();
+        }
+
+        if (activeTab === 'brachistochrone' && brachState.playing && brachState.geom) {
+          brachState.simTime += dt * 0.85;
+          const maxDuration =
+            brachState.mode === 'race'
+              ? brachState.geom.timeLine + 0.35
+              : Math.PI / (2 * Math.sqrt(brachState.g / (4 * 1.1))) + 0.35;
+          if (brachState.simTime >= maxDuration) {
+            brachState.simTime = maxDuration;
+            brachState.playing = false;
+          }
+          drawBrachScene();
+        }
+
+        if (activeTab === 'hamilton' && hamState.playing) {
+          hamState.t += dt * 0.75;
+          if (hamState.t > hamState.T_total) {
+            hamState.t = 0;
+          }
+          drawHamiltonScene();
+          drawHamEnergyGraph();
+        }
+
+        if (activeTab === 'quantum') {
+          if (activeSubmode.quantum === 'bohr') {
+            bohrState.phaseTime += dt;
+            drawBohrScene();
+          } else {
+            qedState.pulsePhase += dt;
+            drawMirrorQEDScene();
+          }
+        }
+
+        if (activeTab === 'unification' && uniState.playing) {
+          uniState.time += dt;
+          drawUnificationScene();
+        }
+
+        requestAnimationFrame(animateLoop);
+      }
+
+      function renderAllStaticOnce() {
+        if (activeTab === 'fermat') {
+          updateFermatUI();
+          drawFermatScene();
+          drawFermatGraph();
+        } else if (activeTab === 'brachistochrone') {
+          computeBrachGeometry();
+          drawBrachScene();
+        } else if (activeTab === 'hamilton') {
+          updateHamiltonUI();
+          drawHamiltonScene();
+          drawHamEnergyGraph();
+          drawHamActionGraph();
+        } else if (activeTab === 'quantum') {
+          if (activeSubmode.quantum === 'bohr') {
+            updateBohrUI();
+            drawBohrScene();
+          } else {
+            drawMirrorQEDScene();
+          }
+        } else if (activeTab === 'unification') {
+          drawUnificationScene();
+        }
+      }
+
+      window.addEventListener('resize', () => {
+        renderAllStaticOnce();
+      });
+
+      window.onload = function () {
+        updateFermatUI();
+        computeBrachGeometry();
+        updateHamiltonUI();
+        updateBohrUI();
+        updateUniPauseButton();
+        renderSubmenuBar();
+        updateRightExplanation();
+        renderAllStaticOnce();
+
+        requestAnimationFrame(animateLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
